@@ -1,0 +1,97 @@
+{
+  "periodo": {
+    "desde": "2026-11-01",
+    "hasta": "2026-11-30"
+  },
+  "sinteticos": true,
+  "fuente": "DEMO local E03, NO E04",
+  "leyenda": "Datos de reportes ciudadanos; no constituyen una cifra oficial. Valores sintéticos de demostración.",
+  "minimo_por_celda": 3,
+  "colonias": [
+    {
+      "colonia_id": "RMGIR2020-72543",
+      "colonia": "LA ANGOSTURA",
+      "total": 4
+    },
+    {
+      "colonia_id": "RMGIR2020-72710",
+      "colonia": "TEQUISQUIAPAN",
+      "total": 6
+    },
+    {
+      "colonia_id": "RMGIR2020-72793",
+      "colonia": "SAN SEBASTIAN",
+      "total": 7
+    },
+    {
+      "colonia_id": "RMGIR2020-72945",
+      "colonia": "SAN LEONEL",
+      "total": 8
+    },
+    {
+      "colonia_id": "RMGIR2020-73058",
+      "colonia": "ORIENTAL",
+      "total": 8
+    },
+    {
+      "colonia_id": "RMGIR2020-73259",
+      "colonia": "DALIAS",
+      "total": 10
+    },
+    {
+      "colonia_id": "RMGIR2020-73325",
+      "colonia": "MINAS DEL REAL",
+      "total": 11
+    },
+    {
+      "colonia_id": "RMGIR2020-73462",
+      "colonia": "LOMA DORADA(LOMA VERDE)",
+      "total": 5
+    },
+    {
+      "colonia_id": "RMGIR2020-73546",
+      "colonia": "SAUZALITO",
+      "total": 5
+    },
+    {
+      "colonia_id": "RMGIR2020-73619",
+      "colonia": "RICARDO FLORES MAGON",
+      "total": 7
+    },
+    {
+      "colonia_id": "RMGIR2020-74167",
+      "colonia": "DEL PARQUE",
+      "total": 8
+    },
+    {
+      "colonia_id": "RMGIR2020-74515",
+      "colonia": "VILLAS VICENZA",
+      "total": 9
+    },
+    {
+      "colonia_id": "RMGIR2020-74743",
+      "colonia": "JUAN PABLO",
+      "total": 9
+    },
+    {
+      "colonia_id": "RMGIR2020-74823",
+      "colonia": "TEQUISQUIAPAN",
+      "total": 11
+    },
+    {
+      "colonia_id": "RMGIR2020-75100",
+      "colonia": "RANCHITO LA CRUZ",
+      "total": 5
+    },
+    {
+      "colonia_id": "RMGIR2020-75151",
+      "colonia": "TEQUISQUIAPAN",
+      "total": 6
+    },
+    {
+      "colonia_id": "RMGIR2020-75387",
+      "colonia": "DEL ORIENTE",
+      "total": 6
+    }
+  ]
+}

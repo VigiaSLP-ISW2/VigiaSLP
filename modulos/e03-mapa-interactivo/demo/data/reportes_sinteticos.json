@@ -1,0 +1,1172 @@
+[
+  {
+    "folio": "DEMO-000-000",
+    "tipo": "RTR",
+    "estado": "pendiente",
+    "fecha_hecho": "2026-11-01 18:00:00",
+    "colonia_nombre": "LA ANGOSTURA",
+    "lat": 22.2,
+    "lon": -101.014
+  },
+  {
+    "folio": "DEMO-000-001",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-02 18:00:00",
+    "colonia_nombre": "LA ANGOSTURA",
+    "lat": 22.204,
+    "lon": -101.008
+  },
+  {
+    "folio": "DEMO-000-002",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-03 18:00:00",
+    "colonia_nombre": "LA ANGOSTURA",
+    "lat": 22.202,
+    "lon": -101.015
+  },
+  {
+    "folio": "DEMO-000-003",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-04 18:00:00",
+    "colonia_nombre": "LA ANGOSTURA",
+    "lat": 22.203,
+    "lon": -101.01
+  },
+  {
+    "folio": "DEMO-000-004",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-05 18:00:00",
+    "colonia_nombre": "LA ANGOSTURA",
+    "lat": 22.203,
+    "lon": -101.015
+  },
+  {
+    "folio": "DEMO-001-000",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-02 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.158,
+    "lon": -100.991
+  },
+  {
+    "folio": "DEMO-001-001",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-03 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.157,
+    "lon": -100.99
+  },
+  {
+    "folio": "DEMO-001-002",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-04 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.158,
+    "lon": -100.99
+  },
+  {
+    "folio": "DEMO-001-003",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-05 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.158,
+    "lon": -100.991
+  },
+  {
+    "folio": "DEMO-001-004",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-06 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.157,
+    "lon": -100.991
+  },
+  {
+    "folio": "DEMO-001-005",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-07 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.158,
+    "lon": -100.99
+  },
+  {
+    "folio": "DEMO-002-000",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-03 18:00:00",
+    "colonia_nombre": "SAN SEBASTIAN",
+    "lat": 22.143,
+    "lon": -100.972
+  },
+  {
+    "folio": "DEMO-002-001",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-04 18:00:00",
+    "colonia_nombre": "SAN SEBASTIAN",
+    "lat": 22.143,
+    "lon": -100.973
+  },
+  {
+    "folio": "DEMO-002-002",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-05 18:00:00",
+    "colonia_nombre": "SAN SEBASTIAN",
+    "lat": 22.144,
+    "lon": -100.967
+  },
+  {
+    "folio": "DEMO-002-003",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-06 18:00:00",
+    "colonia_nombre": "SAN SEBASTIAN",
+    "lat": 22.142,
+    "lon": -100.97
+  },
+  {
+    "folio": "DEMO-002-004",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-07 18:00:00",
+    "colonia_nombre": "SAN SEBASTIAN",
+    "lat": 22.147,
+    "lon": -100.967
+  },
+  {
+    "folio": "DEMO-002-005",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-08 18:00:00",
+    "colonia_nombre": "SAN SEBASTIAN",
+    "lat": 22.144,
+    "lon": -100.973
+  },
+  {
+    "folio": "DEMO-002-006",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-09 18:00:00",
+    "colonia_nombre": "SAN SEBASTIAN",
+    "lat": 22.148,
+    "lon": -100.968
+  },
+  {
+    "folio": "DEMO-003-000",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-04 18:00:00",
+    "colonia_nombre": "SAN LEONEL",
+    "lat": 22.126,
+    "lon": -100.966
+  },
+  {
+    "folio": "DEMO-003-001",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-05 18:00:00",
+    "colonia_nombre": "SAN LEONEL",
+    "lat": 22.131,
+    "lon": -100.967
+  },
+  {
+    "folio": "DEMO-003-002",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-06 18:00:00",
+    "colonia_nombre": "SAN LEONEL",
+    "lat": 22.127,
+    "lon": -100.963
+  },
+  {
+    "folio": "DEMO-003-003",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-07 18:00:00",
+    "colonia_nombre": "SAN LEONEL",
+    "lat": 22.127,
+    "lon": -100.961
+  },
+  {
+    "folio": "DEMO-003-004",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-08 18:00:00",
+    "colonia_nombre": "SAN LEONEL",
+    "lat": 22.126,
+    "lon": -100.964
+  },
+  {
+    "folio": "DEMO-003-005",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-09 18:00:00",
+    "colonia_nombre": "SAN LEONEL",
+    "lat": 22.125,
+    "lon": -100.965
+  },
+  {
+    "folio": "DEMO-003-006",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-10 18:00:00",
+    "colonia_nombre": "SAN LEONEL",
+    "lat": 22.127,
+    "lon": -100.962
+  },
+  {
+    "folio": "DEMO-003-007",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-11 18:00:00",
+    "colonia_nombre": "SAN LEONEL",
+    "lat": 22.128,
+    "lon": -100.963
+  },
+  {
+    "folio": "DEMO-004-000",
+    "tipo": "RNE",
+    "estado": "pendiente",
+    "fecha_hecho": "2026-11-05 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.122,
+    "lon": -100.924
+  },
+  {
+    "folio": "DEMO-004-001",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-06 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.122,
+    "lon": -100.925
+  },
+  {
+    "folio": "DEMO-004-002",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-07 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.123,
+    "lon": -100.921
+  },
+  {
+    "folio": "DEMO-004-003",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-08 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.122,
+    "lon": -100.924
+  },
+  {
+    "folio": "DEMO-004-004",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-09 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.123,
+    "lon": -100.922
+  },
+  {
+    "folio": "DEMO-004-005",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-10 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.12,
+    "lon": -100.924
+  },
+  {
+    "folio": "DEMO-004-006",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-11 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.124,
+    "lon": -100.922
+  },
+  {
+    "folio": "DEMO-004-007",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-12 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.122,
+    "lon": -100.925
+  },
+  {
+    "folio": "DEMO-004-008",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-13 18:00:00",
+    "colonia_nombre": "ORIENTAL",
+    "lat": 22.121,
+    "lon": -100.923
+  },
+  {
+    "folio": "DEMO-005-000",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-06 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.127,
+    "lon": -100.936
+  },
+  {
+    "folio": "DEMO-005-001",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-07 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.123,
+    "lon": -100.938
+  },
+  {
+    "folio": "DEMO-005-002",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-08 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.125,
+    "lon": -100.936
+  },
+  {
+    "folio": "DEMO-005-003",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-09 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.125,
+    "lon": -100.937
+  },
+  {
+    "folio": "DEMO-005-004",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-10 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.123,
+    "lon": -100.938
+  },
+  {
+    "folio": "DEMO-005-005",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-11 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.126,
+    "lon": -100.938
+  },
+  {
+    "folio": "DEMO-005-006",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-12 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.126,
+    "lon": -100.937
+  },
+  {
+    "folio": "DEMO-005-007",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-13 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.122,
+    "lon": -100.938
+  },
+  {
+    "folio": "DEMO-005-008",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-14 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.127,
+    "lon": -100.936
+  },
+  {
+    "folio": "DEMO-005-009",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-15 18:00:00",
+    "colonia_nombre": "DALIAS",
+    "lat": 22.123,
+    "lon": -100.935
+  },
+  {
+    "folio": "DEMO-006-000",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-07 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.136,
+    "lon": -100.934
+  },
+  {
+    "folio": "DEMO-006-001",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-08 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.137,
+    "lon": -100.932
+  },
+  {
+    "folio": "DEMO-006-002",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-09 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.138,
+    "lon": -100.93
+  },
+  {
+    "folio": "DEMO-006-003",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-10 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.136,
+    "lon": -100.932
+  },
+  {
+    "folio": "DEMO-006-004",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-11 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.136,
+    "lon": -100.93
+  },
+  {
+    "folio": "DEMO-006-005",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-12 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.137,
+    "lon": -100.934
+  },
+  {
+    "folio": "DEMO-006-006",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-13 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.136,
+    "lon": -100.932
+  },
+  {
+    "folio": "DEMO-006-007",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-14 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.139,
+    "lon": -100.933
+  },
+  {
+    "folio": "DEMO-006-008",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-15 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.138,
+    "lon": -100.932
+  },
+  {
+    "folio": "DEMO-006-009",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-16 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.135,
+    "lon": -100.93
+  },
+  {
+    "folio": "DEMO-006-010",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-17 18:00:00",
+    "colonia_nombre": "MINAS DEL REAL",
+    "lat": 22.136,
+    "lon": -100.932
+  },
+  {
+    "folio": "DEMO-007-000",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-08 18:00:00",
+    "colonia_nombre": "LOMA DORADA(LOMA VERDE)",
+    "lat": 22.134,
+    "lon": -101.028
+  },
+  {
+    "folio": "DEMO-007-001",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-09 18:00:00",
+    "colonia_nombre": "LOMA DORADA(LOMA VERDE)",
+    "lat": 22.136,
+    "lon": -101.027
+  },
+  {
+    "folio": "DEMO-007-002",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-10 18:00:00",
+    "colonia_nombre": "LOMA DORADA(LOMA VERDE)",
+    "lat": 22.136,
+    "lon": -101.027
+  },
+  {
+    "folio": "DEMO-007-003",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-11 18:00:00",
+    "colonia_nombre": "LOMA DORADA(LOMA VERDE)",
+    "lat": 22.133,
+    "lon": -101.032
+  },
+  {
+    "folio": "DEMO-007-004",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-12 18:00:00",
+    "colonia_nombre": "LOMA DORADA(LOMA VERDE)",
+    "lat": 22.136,
+    "lon": -101.027
+  },
+  {
+    "folio": "DEMO-008-000",
+    "tipo": "ACO",
+    "estado": "pendiente",
+    "fecha_hecho": "2026-11-09 18:00:00",
+    "colonia_nombre": "SAUZALITO",
+    "lat": 22.191,
+    "lon": -101.003
+  },
+  {
+    "folio": "DEMO-008-001",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-10 18:00:00",
+    "colonia_nombre": "SAUZALITO",
+    "lat": 22.192,
+    "lon": -100.998
+  },
+  {
+    "folio": "DEMO-008-002",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-11 18:00:00",
+    "colonia_nombre": "SAUZALITO",
+    "lat": 22.195,
+    "lon": -101.0
+  },
+  {
+    "folio": "DEMO-008-003",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-12 18:00:00",
+    "colonia_nombre": "SAUZALITO",
+    "lat": 22.195,
+    "lon": -101.002
+  },
+  {
+    "folio": "DEMO-008-004",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-13 18:00:00",
+    "colonia_nombre": "SAUZALITO",
+    "lat": 22.196,
+    "lon": -101.004
+  },
+  {
+    "folio": "DEMO-008-005",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-14 18:00:00",
+    "colonia_nombre": "SAUZALITO",
+    "lat": 22.194,
+    "lon": -101.003
+  },
+  {
+    "folio": "DEMO-009-000",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-10 18:00:00",
+    "colonia_nombre": "RICARDO FLORES MAGON",
+    "lat": 22.119,
+    "lon": -100.926
+  },
+  {
+    "folio": "DEMO-009-001",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-11 18:00:00",
+    "colonia_nombre": "RICARDO FLORES MAGON",
+    "lat": 22.12,
+    "lon": -100.927
+  },
+  {
+    "folio": "DEMO-009-002",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-12 18:00:00",
+    "colonia_nombre": "RICARDO FLORES MAGON",
+    "lat": 22.119,
+    "lon": -100.927
+  },
+  {
+    "folio": "DEMO-009-003",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-13 18:00:00",
+    "colonia_nombre": "RICARDO FLORES MAGON",
+    "lat": 22.118,
+    "lon": -100.926
+  },
+  {
+    "folio": "DEMO-009-004",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-14 18:00:00",
+    "colonia_nombre": "RICARDO FLORES MAGON",
+    "lat": 22.12,
+    "lon": -100.925
+  },
+  {
+    "folio": "DEMO-009-005",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-15 18:00:00",
+    "colonia_nombre": "RICARDO FLORES MAGON",
+    "lat": 22.12,
+    "lon": -100.927
+  },
+  {
+    "folio": "DEMO-009-006",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-16 18:00:00",
+    "colonia_nombre": "RICARDO FLORES MAGON",
+    "lat": 22.119,
+    "lon": -100.926
+  },
+  {
+    "folio": "DEMO-010-000",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-11 18:00:00",
+    "colonia_nombre": "DEL PARQUE",
+    "lat": 22.13,
+    "lon": -101.018
+  },
+  {
+    "folio": "DEMO-010-001",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-12 18:00:00",
+    "colonia_nombre": "DEL PARQUE",
+    "lat": 22.127,
+    "lon": -101.018
+  },
+  {
+    "folio": "DEMO-010-002",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-13 18:00:00",
+    "colonia_nombre": "DEL PARQUE",
+    "lat": 22.127,
+    "lon": -101.017
+  },
+  {
+    "folio": "DEMO-010-003",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-14 18:00:00",
+    "colonia_nombre": "DEL PARQUE",
+    "lat": 22.128,
+    "lon": -101.017
+  },
+  {
+    "folio": "DEMO-010-004",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-15 18:00:00",
+    "colonia_nombre": "DEL PARQUE",
+    "lat": 22.128,
+    "lon": -101.016
+  },
+  {
+    "folio": "DEMO-010-005",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-16 18:00:00",
+    "colonia_nombre": "DEL PARQUE",
+    "lat": 22.128,
+    "lon": -101.016
+  },
+  {
+    "folio": "DEMO-010-006",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-17 18:00:00",
+    "colonia_nombre": "DEL PARQUE",
+    "lat": 22.128,
+    "lon": -101.018
+  },
+  {
+    "folio": "DEMO-010-007",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-18 18:00:00",
+    "colonia_nombre": "DEL PARQUE",
+    "lat": 22.127,
+    "lon": -101.018
+  },
+  {
+    "folio": "DEMO-011-000",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-12 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.171,
+    "lon": -100.978
+  },
+  {
+    "folio": "DEMO-011-001",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-13 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.173,
+    "lon": -100.979
+  },
+  {
+    "folio": "DEMO-011-002",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-14 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.171,
+    "lon": -100.977
+  },
+  {
+    "folio": "DEMO-011-003",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-15 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.172,
+    "lon": -100.978
+  },
+  {
+    "folio": "DEMO-011-004",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-16 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.171,
+    "lon": -100.977
+  },
+  {
+    "folio": "DEMO-011-005",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-17 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.172,
+    "lon": -100.978
+  },
+  {
+    "folio": "DEMO-011-006",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-18 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.172,
+    "lon": -100.978
+  },
+  {
+    "folio": "DEMO-011-007",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-19 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.172,
+    "lon": -100.979
+  },
+  {
+    "folio": "DEMO-011-008",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-20 18:00:00",
+    "colonia_nombre": "VILLAS VICENZA",
+    "lat": 22.173,
+    "lon": -100.979
+  },
+  {
+    "folio": "DEMO-012-000",
+    "tipo": "RVE",
+    "estado": "pendiente",
+    "fecha_hecho": "2026-11-13 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.188,
+    "lon": -101.02
+  },
+  {
+    "folio": "DEMO-012-001",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-14 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.188,
+    "lon": -101.02
+  },
+  {
+    "folio": "DEMO-012-002",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-15 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.187,
+    "lon": -101.02
+  },
+  {
+    "folio": "DEMO-012-003",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-16 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.188,
+    "lon": -101.021
+  },
+  {
+    "folio": "DEMO-012-004",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-17 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.187,
+    "lon": -101.02
+  },
+  {
+    "folio": "DEMO-012-005",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-18 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.188,
+    "lon": -101.021
+  },
+  {
+    "folio": "DEMO-012-006",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-19 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.187,
+    "lon": -101.021
+  },
+  {
+    "folio": "DEMO-012-007",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-20 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.188,
+    "lon": -101.019
+  },
+  {
+    "folio": "DEMO-012-008",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-21 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.188,
+    "lon": -101.021
+  },
+  {
+    "folio": "DEMO-012-009",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-22 18:00:00",
+    "colonia_nombre": "JUAN PABLO",
+    "lat": 22.188,
+    "lon": -101.021
+  },
+  {
+    "folio": "DEMO-013-000",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-14 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.161,
+    "lon": -100.992
+  },
+  {
+    "folio": "DEMO-013-001",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-15 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.16,
+    "lon": -100.993
+  },
+  {
+    "folio": "DEMO-013-002",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-16 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.163,
+    "lon": -100.993
+  },
+  {
+    "folio": "DEMO-013-003",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-17 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.16,
+    "lon": -100.992
+  },
+  {
+    "folio": "DEMO-013-004",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-18 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.161,
+    "lon": -100.994
+  },
+  {
+    "folio": "DEMO-013-005",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-19 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.162,
+    "lon": -100.993
+  },
+  {
+    "folio": "DEMO-013-006",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-20 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.16,
+    "lon": -100.993
+  },
+  {
+    "folio": "DEMO-013-007",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-21 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.163,
+    "lon": -100.991
+  },
+  {
+    "folio": "DEMO-013-008",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-22 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.159,
+    "lon": -100.993
+  },
+  {
+    "folio": "DEMO-013-009",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-23 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.163,
+    "lon": -100.993
+  },
+  {
+    "folio": "DEMO-013-010",
+    "tipo": "RAP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-24 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.163,
+    "lon": -100.992
+  },
+  {
+    "folio": "DEMO-014-000",
+    "tipo": "RNE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-15 18:00:00",
+    "colonia_nombre": "RANCHITO LA CRUZ",
+    "lat": 22.198,
+    "lon": -100.992
+  },
+  {
+    "folio": "DEMO-014-001",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-16 18:00:00",
+    "colonia_nombre": "RANCHITO LA CRUZ",
+    "lat": 22.197,
+    "lon": -100.994
+  },
+  {
+    "folio": "DEMO-014-002",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-17 18:00:00",
+    "colonia_nombre": "RANCHITO LA CRUZ",
+    "lat": 22.198,
+    "lon": -100.993
+  },
+  {
+    "folio": "DEMO-014-003",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-18 18:00:00",
+    "colonia_nombre": "RANCHITO LA CRUZ",
+    "lat": 22.199,
+    "lon": -100.992
+  },
+  {
+    "folio": "DEMO-014-004",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-19 18:00:00",
+    "colonia_nombre": "RANCHITO LA CRUZ",
+    "lat": 22.198,
+    "lon": -100.998
+  },
+  {
+    "folio": "DEMO-015-000",
+    "tipo": "RTP",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-16 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.146,
+    "lon": -100.987
+  },
+  {
+    "folio": "DEMO-015-001",
+    "tipo": "LES",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-17 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.146,
+    "lon": -100.991
+  },
+  {
+    "folio": "DEMO-015-002",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-18 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.146,
+    "lon": -100.99
+  },
+  {
+    "folio": "DEMO-015-003",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-19 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.147,
+    "lon": -100.989
+  },
+  {
+    "folio": "DEMO-015-004",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-20 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.147,
+    "lon": -100.988
+  },
+  {
+    "folio": "DEMO-015-005",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-21 18:00:00",
+    "colonia_nombre": "TEQUISQUIAPAN",
+    "lat": 22.148,
+    "lon": -100.986
+  },
+  {
+    "folio": "DEMO-016-000",
+    "tipo": "LES",
+    "estado": "pendiente",
+    "fecha_hecho": "2026-11-17 18:00:00",
+    "colonia_nombre": "DEL ORIENTE",
+    "lat": 22.144,
+    "lon": -100.921
+  },
+  {
+    "folio": "DEMO-016-001",
+    "tipo": "DAN",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-18 18:00:00",
+    "colonia_nombre": "DEL ORIENTE",
+    "lat": 22.143,
+    "lon": -100.92
+  },
+  {
+    "folio": "DEMO-016-002",
+    "tipo": "ACO",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-19 18:00:00",
+    "colonia_nombre": "DEL ORIENTE",
+    "lat": 22.142,
+    "lon": -100.923
+  },
+  {
+    "folio": "DEMO-016-003",
+    "tipo": "SOS",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-20 18:00:00",
+    "colonia_nombre": "DEL ORIENTE",
+    "lat": 22.144,
+    "lon": -100.922
+  },
+  {
+    "folio": "DEMO-016-004",
+    "tipo": "RTR",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-21 18:00:00",
+    "colonia_nombre": "DEL ORIENTE",
+    "lat": 22.141,
+    "lon": -100.922
+  },
+  {
+    "folio": "DEMO-016-005",
+    "tipo": "RCH",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-22 18:00:00",
+    "colonia_nombre": "DEL ORIENTE",
+    "lat": 22.141,
+    "lon": -100.921
+  },
+  {
+    "folio": "DEMO-016-006",
+    "tipo": "RVE",
+    "estado": "publicado",
+    "fecha_hecho": "2026-11-23 18:00:00",
+    "colonia_nombre": "DEL ORIENTE",
+    "lat": 22.143,
+    "lon": -100.922
+  }
+]
