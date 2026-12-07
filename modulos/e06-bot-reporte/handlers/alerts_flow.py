@@ -282,20 +282,37 @@ def _obtener_timestamp_reporte(rep: dict[str, Any]) -> float | None:
     return None
 
 
+def _es_reporte_semilla(rep: dict[str, Any]) -> bool:
+    """Identifica filas históricas semilla de seed.sql (VS-0000000001..0500) que nunca deben disparar alertas push."""
+    if rep.get("es_semilla") is True:
+        return True
+    folio = str(rep.get("folio", "")).strip().upper()
+    if re.fullmatch(r"VS-0{6,}\d+", folio):
+        return True
+    desc = str(rep.get("descripcion", "")).strip()
+    if desc and re.match(r"^(dato sint[eé]tico|reporte sint[eé]tico)", desc, flags=re.IGNORECASE):
+        return True
+    return False
+
+
 def _es_posterior_a_registro_suscripcion(
     rep: dict[str, Any],
     sub: dict[str, Any],
     *,
     permitir_igual: bool = False,
+    corte_minimo_ts: float | None = None,
 ) -> bool:
-    """Devuelve True solo si la marca de tiempo del reporte es superior a la de registro."""
+    """Devuelve True solo si la marca de tiempo del reporte es superior a la de registro y al corte de arranque."""
     sub_ts = _parsear_timestamp_utc(sub.get("creada_en"))
-    if sub_ts is None:
+    umbral: float | None = sub_ts
+    if corte_minimo_ts is not None:
+        umbral = max(umbral, float(corte_minimo_ts)) if umbral is not None else float(corte_minimo_ts)
+    if umbral is None:
         return True
     rep_ts = _obtener_timestamp_reporte(rep)
     if rep_ts is None:
         return False
-    return rep_ts >= sub_ts if permitir_igual else rep_ts > sub_ts
+    return rep_ts >= umbral if permitir_igual else rep_ts > umbral
 
 
 def _escapar_markdown_telegram(texto: str) -> str:
@@ -447,9 +464,12 @@ async def revisar_nuevos_reportes_suscripciones(
     bot: Any,
     db_manager: DatabaseManager,
     api_client: E01ApiClient | None,
+    *,
+    solo_sincronizar_baseline: bool = False,
+    corte_minimo_ts: float | None = None,
 ) -> int:
     """Consulta periódicamente E01 (radio + polígono real de colonia E05) y envía alertas push de nuevos validados."""
-    if bot is None or not callable(getattr(bot, "send_message", None)):
+    if not solo_sincronizar_baseline and (bot is None or not callable(getattr(bot, "send_message", None))):
         return 0
     if api_client is None or not api_client.habilitado:
         return 0
@@ -501,9 +521,9 @@ async def revisar_nuevos_reportes_suscripciones(
             folios_actuales.append(folio)
             reportes_validos.append(rep)
 
-        # Primera pasada para suscripciones sin baseline (o actualización única al vincular polígono E05):
-        # registrar históricos existentes sin enviar spam retroactivo.
-        if not int(sub.get("baseline_inicializado", 0)) or backfill_colonia_pendiente:
+        # Al arranque del servidor o primera pasada sin baseline / al vincular polígono E05:
+        # sellar todos los folios ya existentes sin enviar spam retroactivo.
+        if solo_sincronizar_baseline or not int(sub.get("baseline_inicializado", 0)) or backfill_colonia_pendiente:
             db_manager.marcar_baseline_suscripcion(sub_id, folios_actuales)
             continue
 
@@ -514,8 +534,10 @@ async def revisar_nuevos_reportes_suscripciones(
             folio_rep = str(rep.get("folio", "")).strip().upper()
             if folio_rep in ya_enviados:
                 continue
-            # Regla estricta: solo notificar reportes con timestamp superior a la hora de registro
-            if not _es_posterior_a_registro_suscripcion(rep, sub):
+            # Triple candado: excluir filas semilla y exigir timestamp estrictamente superior al registro y al arranque
+            if _es_reporte_semilla(rep) or not _es_posterior_a_registro_suscripcion(
+                rep, sub, corte_minimo_ts=corte_minimo_ts
+            ):
                 historicos_para_sellar.append(folio_rep)
                 continue
             nuevos.append(rep)

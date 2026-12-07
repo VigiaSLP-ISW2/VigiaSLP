@@ -20,12 +20,13 @@ INSERT INTO colonia (nombre, area) VALUES
 ('Colonia de prueba Oriente', ST_GeomFromText('POLYGON((-100.965 22.10,-100.90 22.10,-100.90 22.20,-100.965 22.20,-100.965 22.10))',4326));
 INSERT INTO ageb (clave, area) SELECT CONCAT('PRUEBA-', id), area FROM colonia;
 
--- 500 reportes sintéticos
-INSERT INTO reporte (folio, tipo, ubicacion, ubicacion_publica, fecha_hecho, descripcion, canal)
+-- 500 reportes sintéticos (creado_en alineado a su fecha histórica para no disparar alertas en instalaciones nuevas)
+INSERT INTO reporte (folio, tipo, ubicacion, ubicacion_publica, fecha_hecho, descripcion, canal, creado_en)
 SELECT CONCAT('VS-', LPAD(n, 10, '0')), tipo,
   ST_GeomFromText(CONCAT('POINT(', x, ' ', y, ')'), 4326),
   ST_GeomFromText(CONCAT('POINT(', ROUND(x,3), ' ', ROUND(y,3), ')'), 4326),
-  NOW() - INTERVAL minutos MINUTE, 'Dato sintético', 'web'
+  NOW() - INTERVAL minutos MINUTE, 'Dato sintético', 'web',
+  NOW() - INTERVAL minutos MINUTE
 FROM (
   SELECT seq AS n,
     ELT(1 + FLOOR(RAND()*11), 'RTR','RCH','RVE','RAP','RNE','RTP','LES','DAN','FRA','ACO','SOS') AS tipo,

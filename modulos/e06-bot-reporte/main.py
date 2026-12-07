@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from telegram import BotCommand
 from telegram.ext import Application
 
@@ -52,15 +53,36 @@ async def _bucle_monitor_alertas(
 ) -> None:
     """Tarea en segundo plano que sondea E01 y despacha alertas push E07 de reportes validados."""
     intervalo = max(5, int(getattr(config, "ALERTAS_POLL_INTERVAL_SEGUNDOS", 15)))
+    arranque_ts = time.time()
     logger.info(
-        "Monitor automático de alertas E07 iniciado (intervalo=%ss contra %s).",
+        "Monitor automático de alertas E07 iniciado (intervalo=%ss contra %s, corte_arranque=%.0f).",
         intervalo,
         config.E01_API_URL,
+        arranque_ts,
     )
+    # Pasada inicial de arranque: sellar todos los reportes ya existentes en el servidor sin enviar históricos
+    try:
+        await revisar_nuevos_reportes_suscripciones(
+            application.bot,
+            db_manager,
+            api_client,
+            solo_sincronizar_baseline=True,
+            corte_minimo_ts=arranque_ts,
+        )
+        logger.info("Baseline inicial E07 sellado al arranque sin envío retroactivo.")
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # pragma: no cover - resiliencia red/arranque
+        logger.warning("No se pudo sellar baseline inicial E07 al arranque (corte por timestamp activo): %s", exc)
+
     while True:
+        await asyncio.sleep(intervalo)
         try:
             enviadas = await revisar_nuevos_reportes_suscripciones(
-                application.bot, db_manager, api_client
+                application.bot,
+                db_manager,
+                api_client,
+                corte_minimo_ts=arranque_ts,
             )
             if enviadas:
                 logger.info("Monitor E07 despachó %d alerta(s) automática(s).", enviadas)
@@ -69,7 +91,6 @@ async def _bucle_monitor_alertas(
             raise
         except Exception as exc:  # pragma: no cover - resiliencia red/runtime
             logger.warning("Error en ciclo del monitor automático E07: %s", exc)
-        await asyncio.sleep(intervalo)
 
 
 def construir_aplicacion(

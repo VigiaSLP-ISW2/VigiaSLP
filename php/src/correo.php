@@ -54,11 +54,15 @@ function enmascarar_correo(?string $correo): ?string {
 
 function registrar_log_correo(array $evento): void {
     $evento['fecha'] = date('c');
-    @file_put_contents(
+    $linea = json_encode($evento, JSON_UNESCAPED_UNICODE);
+    $escrito = @file_put_contents(
         __DIR__ . '/../logs/correo.log',
-        json_encode($evento, JSON_UNESCAPED_UNICODE) . PHP_EOL,
+        $linea . PHP_EOL,
         FILE_APPEND | LOCK_EX
     );
+    if (($evento['enviado'] ?? false) !== true || $escrito === false) {
+        error_log('[VigíaSLP Correo] ' . $linea);
+    }
 }
 
 function construir_html_correo(
@@ -143,11 +147,130 @@ function construir_texto_correo(
     return implode("\n", $lineas);
 }
 
-function enviar_correo_resend(string $para, string $asunto, string $html, string $texto): array {
+function _post_resend_http(string $apiUrl, string $apiKey, string $payload, string $proxy = ''): array {
+    $headers = [
+        'Authorization: Bearer ' . $apiKey,
+        'Content-Type: application/json',
+        'Accept: application/json',
+        'User-Agent: VigiaSLP-API/1.0',
+    ];
+
+    // Camino 1: extensión curl (preferido)
+    if (function_exists('curl_init')) {
+        $ch = curl_init($apiUrl);
+        if ($ch !== false) {
+            $curlOpts = [
+                CURLOPT_POST           => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 8,
+                CURLOPT_TIMEOUT        => 12,
+                CURLOPT_HTTPHEADER     => $headers,
+                CURLOPT_POSTFIELDS     => $payload,
+                CURLOPT_PROXY          => $proxy,
+            ];
+            if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+                $curlOpts[CURLOPT_SSL_OPTIONS] = CURLSSLOPT_NATIVE_CA;
+            }
+            if (defined('CURL_IPRESOLVE_V4')) {
+                $curlOpts[CURLOPT_IPRESOLVE] = CURL_IPRESOLVE_V4;
+            }
+            curl_setopt_array($ch, $curlOpts);
+            $respBody = curl_exec($ch);
+            $curlErr  = curl_error($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($respBody === false) {
+                return ['ok' => false, 'http' => 0, 'body' => '', 'error' => $curlErr ?: 'curl_exec_failed', 'transporte' => 'curl'];
+            }
+            return ['ok' => true, 'http' => $httpCode, 'body' => (string)$respBody, 'error' => null, 'transporte' => 'curl'];
+        }
+    }
+
+    // Camino 2: respaldo nativo PHP/OpenSSL (funciona en Ubuntu incluso sin php-curl instalado)
+    if (!in_array('https', stream_get_wrappers(), true)) {
+        return ['ok' => false, 'http' => 0, 'body' => '', 'error' => 'sin_curl_ni_https_wrapper', 'transporte' => 'stream'];
+    }
+    $ctx = stream_context_create([
+        'http' => [
+            'method'        => 'POST',
+            'header'        => implode("\r\n", $headers) . "\r\n",
+            'content'       => $payload,
+            'timeout'       => 12,
+            'ignore_errors' => true,
+        ],
+        'ssl' => [
+            'verify_peer'      => true,
+            'verify_peer_name' => true,
+        ],
+    ]);
+    $respBody = @file_get_contents($apiUrl, false, $ctx);
+    $httpCode = 0;
+    if (isset($http_response_header) && is_array($http_response_header)) {
+        foreach ($http_response_header as $h) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#', $h, $m)) {
+                $httpCode = (int)$m[1];
+                break;
+            }
+        }
+    }
+    if ($respBody === false) {
+        $err = error_get_last();
+        return ['ok' => false, 'http' => $httpCode, 'body' => '', 'error' => $err['message'] ?? 'stream_https_failed', 'transporte' => 'stream'];
+    }
+    return ['ok' => true, 'http' => $httpCode, 'body' => (string)$respBody, 'error' => null, 'transporte' => 'stream'];
+}
+
+function _leer_config_correo(): array {
     $cfg = config();
     $apiKey = trim((string)($cfg['resend_api_key'] ?? ''));
-    $from   = trim((string)($cfg['resend_from'] ?? 'VigíaSLP <onboarding@resend.dev>'));
+    if ($apiKey === '') {
+        $apiKey = trim((string)(getenv('RESEND_API_KEY') ?: ''));
+    }
+    $from = trim((string)($cfg['resend_from'] ?? ''));
+    if ($from === '') {
+        $from = trim((string)(getenv('RESEND_FROM') ?: 'VigíaSLP <onboarding@resend.dev>'));
+    }
     $apiUrl = trim((string)($cfg['resend_api_url'] ?? 'https://api.resend.com/emails'));
+    $proxy  = trim((string)($cfg['resend_proxy'] ?? ''));
+    return [
+        'api_key' => $apiKey,
+        'from'    => $from,
+        'api_url' => $apiUrl,
+        'proxy'   => $proxy,
+    ];
+}
+
+function diagnostico_correo_moderacion(): never {
+    exigir_moderador();
+    $c = _leer_config_correo();
+    $logPath = __DIR__ . '/../logs/correo.log';
+    $logDir = dirname($logPath);
+    $ultimos = [];
+    if (is_file($logPath) && is_readable($logPath)) {
+        $lineas = @file($logPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+        foreach (array_slice($lineas, -5) as $l) {
+            $dec = json_decode($l, true);
+            $ultimos[] = is_array($dec) ? $dec : $l;
+        }
+    }
+    responder([
+        'api_key_configurada' => $c['api_key'] !== '',
+        'api_key_formato_ok'  => (bool)preg_match('/^re_[A-Za-z0-9_]{12,}$/', $c['api_key']),
+        'remitente'           => $c['from'],
+        'curl_disponible'     => function_exists('curl_init'),
+        'https_wrapper'       => in_array('https', stream_get_wrappers(), true),
+        'so'                  => PHP_OS_FAMILY,
+        'logs_escribible'     => is_dir($logDir) && is_writable($logDir),
+        'ultimos_eventos'     => $ultimos,
+    ]);
+}
+
+function enviar_correo_resend(string $para, string $asunto, string $html, string $texto): array {
+    $c = _leer_config_correo();
+    $apiKey = $c['api_key'];
+    $from   = $c['from'];
+    $apiUrl = $c['api_url'];
 
     if ($apiKey === '') {
         registrar_log_correo([
@@ -156,17 +279,7 @@ function enviar_correo_resend(string $para, string $asunto, string $html, string
             'enviado' => false,
             'estado'  => 'no_configurado',
         ]);
-        return ['enviado' => false, 'estado' => 'no_configurado'];
-    }
-
-    if (!function_exists('curl_init')) {
-        registrar_log_correo([
-            'para'    => enmascarar_correo($para),
-            'asunto'  => $asunto,
-            'enviado' => false,
-            'estado'  => 'sin_curl',
-        ]);
-        return ['enviado' => false, 'estado' => 'sin_curl'];
+        return ['enviado' => false, 'estado' => 'no_configurado', 'detalle' => 'resend_api_key vacía en config.local.php / RESEND_API_KEY'];
     }
 
     $payload = json_encode([
@@ -177,62 +290,42 @@ function enviar_correo_resend(string $para, string $asunto, string $html, string
         'text'    => $texto,
     ], JSON_UNESCAPED_UNICODE);
 
-    $ch = curl_init($apiUrl);
-    if ($ch === false) {
-        return ['enviado' => false, 'estado' => 'error_curl_init'];
-    }
+    $resHttp = _post_resend_http($apiUrl, $apiKey, (string)$payload, $c['proxy']);
 
-    $curlOpts = [
-        CURLOPT_POST           => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT        => 8,
-        CURLOPT_HTTPHEADER     => [
-            'Authorization: Bearer ' . $apiKey,
-            'Content-Type: application/json',
-            'Accept: application/json',
-        ],
-        CURLOPT_POSTFIELDS     => $payload,
-    ];
-    if (defined('CURLSSLOPT_NATIVE_CA')) {
-        $curlOpts[CURLOPT_SSL_OPTIONS] = CURLSSLOPT_NATIVE_CA;
-    }
-    $proxy = trim((string)($cfg['resend_proxy'] ?? ''));
-    $curlOpts[CURLOPT_PROXY] = $proxy;
-    curl_setopt_array($ch, $curlOpts);
-
-    $respBody = curl_exec($ch);
-    $curlErr  = curl_error($ch);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($respBody === false) {
+    if (!$resHttp['ok']) {
         registrar_log_correo([
-            'para'    => enmascarar_correo($para),
-            'asunto'  => $asunto,
-            'enviado' => false,
-            'estado'  => 'error_red',
-            'detalle' => $curlErr,
+            'para'       => enmascarar_correo($para),
+            'asunto'     => $asunto,
+            'enviado'    => false,
+            'estado'     => 'error_red',
+            'transporte' => $resHttp['transporte'],
+            'detalle'    => $resHttp['error'],
         ]);
-        return ['enviado' => false, 'estado' => 'error_red'];
+        return ['enviado' => false, 'estado' => 'error_red', 'detalle' => (string)$resHttp['error']];
     }
 
-    $json = json_decode((string)$respBody, true);
+    $httpCode = (int)$resHttp['http'];
+    $json = json_decode((string)$resHttp['body'], true);
     $ok = $httpCode >= 200 && $httpCode < 300;
+    $detalleErr = !$ok
+        ? (is_array($json) ? ($json['message'] ?? ($json['name'] ?? 'error_api')) : substr(trim((string)$resHttp['body']), 0, 180))
+        : null;
 
     registrar_log_correo([
-        'para'      => enmascarar_correo($para),
-        'asunto'    => $asunto,
-        'http'      => $httpCode,
-        'enviado'   => $ok,
-        'resend_id' => $ok && is_array($json) ? ($json['id'] ?? null) : null,
-        'detalle'   => !$ok && is_array($json) ? ($json['message'] ?? ($json['name'] ?? 'error_api')) : null,
+        'para'       => enmascarar_correo($para),
+        'asunto'     => $asunto,
+        'http'       => $httpCode,
+        'enviado'    => $ok,
+        'transporte' => $resHttp['transporte'],
+        'resend_id'  => $ok && is_array($json) ? ($json['id'] ?? null) : null,
+        'detalle'    => $detalleErr,
     ]);
 
     return [
         'enviado'   => $ok,
         'estado'    => $ok ? 'enviado' : ('http_' . $httpCode),
         'resend_id' => $ok && is_array($json) ? ($json['id'] ?? null) : null,
+        'detalle'   => $detalleErr,
     ];
 }
 

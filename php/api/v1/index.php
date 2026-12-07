@@ -49,6 +49,7 @@ try {
     if ($metodo === 'GET' && preg_match('#^/reportes/([^/]+)/estado$#', $ruta, $c)) estado_publico($c[1]);
     if ($metodo === 'GET' && $ruta === '/moderacion/reportes') cola_moderacion();
     if ($metodo === 'GET' && $ruta === '/moderacion/auditoria') consultar_auditoria();
+    if ($metodo === 'GET' && $ruta === '/moderacion/correo-diagnostico') diagnostico_correo_moderacion();
     if ($metodo === 'GET' && preg_match('#^/moderacion/reportes/([^/]+)/evidencias/(\d+)$#', $ruta, $c)) {
         servir_evidencia_moderacion($c[1], (int)$c[2]);
     }

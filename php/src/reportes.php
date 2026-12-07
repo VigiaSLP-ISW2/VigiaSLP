@@ -260,6 +260,10 @@ function listar_reportes(bool $porRadio): never {
         $f['lon'] = $ver ? round((float)$f['lon'], 3) : null;
         $f['resumen'] = redactar_resumen_publico((string)$f['tipo_nombre'], $f['descripcion'] ?? null);
 
+        $descRaw = trim((string)($f['descripcion'] ?? ''));
+        $esSemilla = (bool)preg_match('/^VS-0{6,}\d+$/', (string)$f['folio'])
+            || (bool)preg_match('/^(dato sint[eé]tico|reporte sint[eé]tico)/iu', $descRaw);
+
         $creadoTs = isset($f['creado_ts']) ? (int)$f['creado_ts'] : 0;
         $validadoTs = 0;
         if (!empty($f['validado_en'])) {
@@ -267,6 +271,19 @@ function listar_reportes(bool $porRadio): never {
                 $validadoTs = (new DateTimeImmutable((string)$f['validado_en'], $tzSlp))->getTimestamp();
             } catch (Throwable $e) {
                 $validadoTs = 0;
+            }
+        }
+        // Para filas semilla de seed.sql (validadas por carga-inicial-E08), usar siempre su fecha_hecho
+        // histórica y nunca la hora de importación de la BD en un servidor nuevo.
+        if ($esSemilla && !empty($f['fecha_hecho'])) {
+            try {
+                $hechoTs = (new DateTimeImmutable((string)$f['fecha_hecho'], $tzSlp))->getTimestamp();
+                if ($hechoTs > 0) {
+                    $creadoTs = $hechoTs;
+                    $validadoTs = $hechoTs;
+                }
+            } catch (Throwable $e) {
+                // conservar timestamps previos
             }
         }
         $publicadoTs = max($creadoTs, $validadoTs);
@@ -277,6 +294,7 @@ function listar_reportes(bool $porRadio): never {
             ? (new DateTimeImmutable('@' . $publicadoTs))->setTimezone($tzSlp)->format(DateTimeInterface::ATOM)
             : null;
         $f['publicado_ts'] = $publicadoTs > 0 ? $publicadoTs : null;
+        $f['es_semilla'] = $esSemilla;
 
         unset($f['publicacion'], $f['descripcion'], $f['creado_ts'], $f['validado_en']);
         return $f;

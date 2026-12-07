@@ -175,6 +175,7 @@ function cambiar_estado(string $folio): never {
         'estado_etiqueta'   => ESTADOS[$nuevo],
         'correo_notificado' => (bool)$resCorreo['enviado'],
         'correo_estado'     => $resCorreo['estado'],
+        'correo_detalle'    => $resCorreo['detalle'] ?? null,
     ]);
 }
 

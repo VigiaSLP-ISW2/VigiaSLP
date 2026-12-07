@@ -1037,3 +1037,106 @@ def test_filtro_estricto_timestamp_bloquea_historicos_incluso_sin_baseline(
         assert await revisar_nuevos_reportes_suscripciones(bot_mock, db, client) == 0
 
     asyncio.run(ejecutar())
+
+
+def test_primer_arranque_servidor_bloquea_semillas_e_historicos_con_bd_migrada(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Simula migración a servidor Ubuntu nuevo: suscripción de ayer + seed.sql recién importado hoy -> 0 spam."""
+    ahora_utc = datetime.now(timezone.utc).replace(microsecond=0)
+    arranque_ts = float(int(ahora_utc.timestamp()))
+    ayer_iso = (ahora_utc - timedelta(days=1)).astimezone(timezone(timedelta(hours=-6))).isoformat(timespec="seconds")
+
+    reportes_api: list[dict] = [
+        # 1. Fila semilla recién importada hoy por seed.sql (incluso si su timestamp fuera posterior a ayer)
+        {
+            "folio": "VS-0000000042",
+            "tipo": "RTR",
+            "fecha_hecho": (ahora_utc - timedelta(days=20)).strftime("%Y-%m-%d %H:%M:%S"),
+            "publicado_ts": int(arranque_ts) + 60,  # aunque tuviera timestamp futuro, es semilla -> bloqueada
+            "es_semilla": True,
+            "estado": "validado",
+            "lat": 22.162,
+            "lon": -100.980,
+        },
+        # 2. Fila semilla sin flag es_semilla (API vieja) -> detectada por patrón VS-0000000XXX -> bloqueada
+        {
+            "folio": "VS-0000000099",
+            "tipo": "RVE",
+            "fecha_hecho": (ahora_utc - timedelta(days=10)).strftime("%Y-%m-%d %H:%M:%S"),
+            "publicado_ts": int(arranque_ts) + 60,
+            "estado": "validado",
+            "lat": 22.162,
+            "lon": -100.980,
+        },
+        # 3. Reporte real previo al arranque del servidor (validado hace 2 horas, posterior a ayer pero anterior al boot)
+        {
+            "folio": "VS-PREBOOT123",
+            "tipo": "RAP",
+            "fecha_hecho": (ahora_utc - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S"),
+            "publicado_ts": int(arranque_ts) - 7200,
+            "es_semilla": False,
+            "estado": "validado",
+            "lat": 22.162,
+            "lon": -100.980,
+        },
+    ]
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 5.0):
+        parsed = urlparse(req.full_url)
+        if parsed.path == "/api/v1/geo/inversa":
+            return _FakeHttpResponse(200, {"colonia": {"id": 534, "nombre": "SANTIAGO"}, "ageb": None})
+        return _FakeHttpResponse(
+            200,
+            {"datos": list(reportes_api), "meta": {"pagina": 1, "por_pagina": 100, "total": len(reportes_api)}},
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "migrated_server.db"))
+        db.inicializar_bd()
+        # Suscripción migrada desde Windows (ayer) con baseline_inicializado=1 pero alertas_enviadas vacío para los nuevos seed
+        with db._conectar() as conn:
+            conn.execute(
+                "INSERT INTO suscripciones (chat_id, lat, lon, radio_m, colonia, colonia_id_e05, creada_en, baseline_inicializado) "
+                "VALUES ('148', 22.1618, -100.9802, 1000, 'Barrio de Santiago', 534, ?, 1);",
+                (ayer_iso,),
+            )
+            conn.commit()
+
+        bot_mock = MagicMock()
+        bot_mock.send_message = AsyncMock()
+        client = E01ApiClient("http://localhost:8000")
+
+        # Incluso SIN ejecutar el warmup inicial (simulando que Apache tardó en arrancar),
+        # corte_minimo_ts + filtro de semilla garantizan 0 envíos históricos
+        enviadas_0 = await revisar_nuevos_reportes_suscripciones(
+            bot_mock, db, client, corte_minimo_ts=arranque_ts
+        )
+        assert enviadas_0 == 0
+        assert bot_mock.send_message.await_count == 0
+
+        # Ahora llega un reporte ciudadano REAL validado después del arranque del servidor
+        reportes_api.insert(
+            0,
+            {
+                "folio": "VS-LIVE998877",
+                "tipo": "RCH",
+                "tipo_nombre": "Robo a casa habitación",
+                "resumen": "Robo a casa habitación: reporte ciudadano validado tras el arranque.",
+                "fecha_hecho": ahora_utc.strftime("%Y-%m-%d %H:%M:%S"),
+                "publicado_ts": int(arranque_ts) + 30,
+                "es_semilla": False,
+                "estado": "validado",
+                "lat": 22.162,
+                "lon": -100.980,
+            },
+        )
+        enviadas_1 = await revisar_nuevos_reportes_suscripciones(
+            bot_mock, db, client, corte_minimo_ts=arranque_ts
+        )
+        assert enviadas_1 == 1
+        assert "VS-LIVE998877" in bot_mock.send_message.await_args.kwargs["text"]
+
+    asyncio.run(ejecutar())

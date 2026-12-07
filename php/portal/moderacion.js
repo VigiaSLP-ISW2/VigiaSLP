@@ -676,7 +676,8 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
       if (resEst?.correo_notificado) {
         sufijoCorreo = ' Notificación enviada por correo al ciudadano.';
       } else if (esIdentificado) {
-        sufijoCorreo = ' Correo registrado (pendiente de verificación de remitente/destinatario en Resend).';
+        const det = resEst?.correo_detalle ? ` (${resEst.correo_estado}: ${resEst.correo_detalle})` : ` (${resEst?.correo_estado || 'sin detalle'})`;
+        sufijoCorreo = ` Correo NO enviado${det}.`;
       }
       mostrarMensaje(`Decisión "${ETQ[destino] || destino}" registrada y auditada para ${actual.folio}.${sufijoCorreo}`, 'ok');
       if (typeof alCambiarDatos === 'function') alCambiarDatos();
