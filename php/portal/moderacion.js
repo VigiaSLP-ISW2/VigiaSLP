@@ -249,7 +249,7 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
     if (!r.ok) {
       throw new Error(
         r.status === 429
-          ? 'Demasiados intentos fallidos. Espera unos minutos.'
+          ? 'Bloqueo temporal de seguridad (E09): superaste 5 intentos fallidos de inicio de sesión. Espera 15 minutos antes de volver a intentar.'
           : d?.error?.mensaje || `Error HTTP ${r.status}`
       );
     }

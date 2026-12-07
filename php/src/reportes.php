@@ -247,15 +247,38 @@ function listar_reportes(bool $porRadio): never {
 
     $s = db()->prepare("SELECT r.folio, r.tipo, t.nombre AS tipo_nombre, r.fecha_hecho, r.estado,
         t.publicacion, r.descripcion,
+        UNIX_TIMESTAMP(r.creado_en) AS creado_ts,
+        (SELECT MAX(a.fecha) FROM auditoria_moderacion a
+         WHERE a.folio = r.folio AND a.estado_nuevo = 'validado') AS validado_en,
         ST_Y(r.ubicacion_publica) AS lat, ST_X(r.ubicacion_publica) AS lon
         $base ORDER BY {$ordenes[$orden]} LIMIT $tam OFFSET $salto");
     $s->execute($args);
-    $datos = array_map(function (array $f) {
+    $tzSlp = new DateTimeZone('America/Mexico_City');
+    $datos = array_map(function (array $f) use ($tzSlp) {
         $ver = in_array($f['publicacion'], ['punto', 'aproximado'], true);
         $f['lat'] = $ver ? round((float)$f['lat'], 3) : null;
         $f['lon'] = $ver ? round((float)$f['lon'], 3) : null;
         $f['resumen'] = redactar_resumen_publico((string)$f['tipo_nombre'], $f['descripcion'] ?? null);
-        unset($f['publicacion'], $f['descripcion']);
+
+        $creadoTs = isset($f['creado_ts']) ? (int)$f['creado_ts'] : 0;
+        $validadoTs = 0;
+        if (!empty($f['validado_en'])) {
+            try {
+                $validadoTs = (new DateTimeImmutable((string)$f['validado_en'], $tzSlp))->getTimestamp();
+            } catch (Throwable $e) {
+                $validadoTs = 0;
+            }
+        }
+        $publicadoTs = max($creadoTs, $validadoTs);
+        $f['creado_en'] = $creadoTs > 0
+            ? (new DateTimeImmutable('@' . $creadoTs))->setTimezone($tzSlp)->format(DateTimeInterface::ATOM)
+            : null;
+        $f['publicado_en'] = $publicadoTs > 0
+            ? (new DateTimeImmutable('@' . $publicadoTs))->setTimezone($tzSlp)->format(DateTimeInterface::ATOM)
+            : null;
+        $f['publicado_ts'] = $publicadoTs > 0 ? $publicadoTs : null;
+
+        unset($f['publicacion'], $f['descripcion'], $f['creado_ts'], $f['validado_en']);
         return $f;
     }, $s->fetchAll());
 

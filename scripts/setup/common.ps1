@@ -1,4 +1,4 @@
-﻿# VigíaSLP - Utilidades compartidas de instalación y operación (Windows PowerShell 5.1+)
+# VigíaSLP - Utilidades compartidas de instalación y operación (Windows PowerShell 5.1+)
 
 Set-StrictMode -Version Latest
 # Evitar que PowerShell 5.1 bajo chcp 65001 inyecte BOM UTF-8 al hacer pipe hacia ejecutables nativos (php/mysql/python)
@@ -194,49 +194,63 @@ function Start-XamppServices {
     if (Test-TcpPort -Port 3306) {
         Write-Ok "MySQL/MariaDB ya está encendido (puerto 3306)."
     } else {
-        Write-Host "  Iniciando MySQL/MariaDB desde XAMPP..." -ForegroundColor Gray
-        $mysqld = Join-Path $XamppDir "mysql\bin\mysqld.exe"
-        $myIni  = Join-Path $XamppDir "mysql\bin\my.ini"
-        if (-not (Test-Path $mysqld)) {
-            throw "No se encontró mysqld.exe en $mysqld"
+        # Evitar doble instancia sobre ibdata1 si un mysqld previo aún está cerrando o iniciando
+        if (Get-Process -Name "mysqld" -ErrorAction SilentlyContinue) {
+            Write-Host "  Esperando a que finalice una instancia previa de MySQL/MariaDB..." -ForegroundColor Gray
+            $esperaPrev = (Get-Date).AddSeconds(15)
+            while ((Get-Date) -lt $esperaPrev) {
+                if (Test-TcpPort -Port 3306 -TimeoutMs 400) { break }
+                if (-not (Get-Process -Name "mysqld" -ErrorAction SilentlyContinue)) { break }
+                Start-Sleep -Milliseconds 400
+            }
         }
-        $argsList = @("--defaults-file=`"$myIni`"", "--standalone")
-        $mProc = Start-Process -FilePath $mysqld -ArgumentList $argsList -WorkingDirectory $XamppDir -WindowStyle Hidden -PassThru
-        $mysqlAdmin = Join-Path $XamppDir "mysql\bin\mysqladmin.exe"
-        $deadline = (Get-Date).AddSeconds(25)
-        $ready = $false
-        while ((Get-Date) -lt $deadline) {
-            if ($mProc.HasExited) { break }
-            if (Test-TcpPort -Port 3306 -TimeoutMs 500) {
-                if (Test-Path $mysqlAdmin) {
-                    $prevEAP = $ErrorActionPreference
-                    $ErrorActionPreference = "Continue"
-                    $pingOut = (& $mysqlAdmin --host=127.0.0.1 --port=3306 --user=root ping 2>&1) -join " "
-                    $pingCode = $LASTEXITCODE
-                    $ErrorActionPreference = $prevEAP
-                    # 'alive' o 'Access denied' confirman que el handshake SQL ya está 100% listo
-                    if ($pingCode -eq 0 -or $pingOut -match "alive|Access denied") {
-                        Start-Sleep -Milliseconds 1200
+        if (Test-TcpPort -Port 3306) {
+            Write-Ok "MySQL/MariaDB ya está encendido (puerto 3306)."
+        } else {
+            Write-Host "  Iniciando MySQL/MariaDB desde XAMPP..." -ForegroundColor Gray
+            $mysqld = Join-Path $XamppDir "mysql\bin\mysqld.exe"
+            $myIni  = Join-Path $XamppDir "mysql\bin\my.ini"
+            if (-not (Test-Path $mysqld)) {
+                throw "No se encontró mysqld.exe en $mysqld"
+            }
+            $argsList = @("--defaults-file=`"$myIni`"", "--standalone")
+            $mProc = Start-Process -FilePath $mysqld -ArgumentList $argsList -WorkingDirectory $XamppDir -WindowStyle Hidden -PassThru
+            $mysqlAdmin = Join-Path $XamppDir "mysql\bin\mysqladmin.exe"
+            $deadline = (Get-Date).AddSeconds(25)
+            $ready = $false
+            while ((Get-Date) -lt $deadline) {
+                if ($mProc.HasExited) { break }
+                if (Test-TcpPort -Port 3306 -TimeoutMs 500) {
+                    if (Test-Path $mysqlAdmin) {
+                        $prevEAP = $ErrorActionPreference
+                        $ErrorActionPreference = "Continue"
+                        $pingOut = (& $mysqlAdmin --host=127.0.0.1 --port=3306 --user=root ping 2>&1) -join " "
+                        $pingCode = $LASTEXITCODE
+                        $ErrorActionPreference = $prevEAP
+                        # 'alive' o 'Access denied' confirman que el handshake SQL ya está 100% listo
+                        if ($pingCode -eq 0 -or $pingOut -match "alive|Access denied") {
+                            Start-Sleep -Milliseconds 1200
+                            $ready = $true
+                            break
+                        }
+                    } else {
+                        Start-Sleep -Milliseconds 1000
                         $ready = $true
                         break
                     }
-                } else {
-                    Start-Sleep -Milliseconds 1000
-                    $ready = $true
-                    break
                 }
+                Start-Sleep -Milliseconds 400
             }
-            Start-Sleep -Milliseconds 400
-        }
-        if (-not $ready) {
-            $errLog = Join-Path $XamppDir "mysql\data\mysql_error.log"
-            $tail = ""
-            if (Test-Path $errLog) {
-                $tail = (Get-Content -Path $errLog -Tail 8 -ErrorAction SilentlyContinue) -join "`n"
+            if (-not $ready) {
+                $errLog = Join-Path $XamppDir "mysql\data\mysql_error.log"
+                $tail = ""
+                if (Test-Path $errLog) {
+                    $tail = (Get-Content -Path $errLog -Tail 8 -ErrorAction SilentlyContinue) -join "`n"
+                }
+                throw "MySQL no pudo iniciar en el puerto 3306. Últimas líneas de mysql_error.log:`n$tail"
             }
-            throw "MySQL no pudo iniciar en el puerto 3306. Últimas líneas de mysql_error.log:`n$tail"
+            Write-Ok "MySQL/MariaDB iniciado correctamente."
         }
-        Write-Ok "MySQL/MariaDB iniciado correctamente."
     }
 
     # Apache (puerto 80)

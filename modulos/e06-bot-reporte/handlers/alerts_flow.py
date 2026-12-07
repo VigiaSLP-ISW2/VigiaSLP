@@ -7,6 +7,7 @@ import inspect
 import logging
 import re
 import unicodedata
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from telegram import (
@@ -239,6 +240,64 @@ def _consultar_reportes_suscripcion(
     return unicos, max(len(unicos), total_radio, total_col)
 
 
+TZ_SLP = timezone(timedelta(hours=-6))
+
+
+def _parsear_timestamp_utc(valor: Any) -> float | None:
+    """Convierte un timestamp numérico (epoch UTC) o fecha ISO/SQL a segundos epoch UTC."""
+    if valor is None or isinstance(valor, bool):
+        return None
+    if isinstance(valor, (int, float)):
+        v = float(valor)
+        return v if v > 0 else None
+    texto = str(valor).strip()
+    if not texto:
+        return None
+    if re.fullmatch(r"\d+(?:\.\d+)?", texto):
+        v = float(texto)
+        return v if v > 0 else None
+    iso = texto.replace("Z", "+00:00").replace("z", "+00:00")
+    try:
+        dt = datetime.fromisoformat(iso)
+    except ValueError:
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                dt = datetime.strptime(texto[:19], fmt)
+                break
+            except ValueError:
+                dt = None
+        if dt is None:
+            return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=TZ_SLP)
+    return dt.timestamp()
+
+
+def _obtener_timestamp_reporte(rep: dict[str, Any]) -> float | None:
+    """Obtiene la marca de tiempo efectiva del reporte (publicación/registro > fecha_hecho)."""
+    for campo in ("publicado_ts", "publicado_en", "creado_en", "fecha_registro", "fecha_hecho", "fecha_incidente"):
+        ts = _parsear_timestamp_utc(rep.get(campo))
+        if ts is not None:
+            return ts
+    return None
+
+
+def _es_posterior_a_registro_suscripcion(
+    rep: dict[str, Any],
+    sub: dict[str, Any],
+    *,
+    permitir_igual: bool = False,
+) -> bool:
+    """Devuelve True solo si la marca de tiempo del reporte es superior a la de registro."""
+    sub_ts = _parsear_timestamp_utc(sub.get("creada_en"))
+    if sub_ts is None:
+        return True
+    rep_ts = _obtener_timestamp_reporte(rep)
+    if rep_ts is None:
+        return False
+    return rep_ts >= sub_ts if permitir_igual else rep_ts > sub_ts
+
+
 def _escapar_markdown_telegram(texto: str) -> str:
     """Escapa caracteres especiales de Markdown clásico en texto libre para evitar fallos HTTP 400."""
     limpio = str(texto or "")
@@ -354,6 +413,8 @@ async def notificar_suscriptores_zona(
     enviadas = 0
 
     for cid, sub in mejor_por_chat.items():
+        if not _es_posterior_a_registro_suscripcion(registro, sub, permitir_igual=True):
+            continue
         mensaje = (
             "🔔 *Alerta de Nuevo Incidente en tu Zona Suscrita*\n\n"
             f"• *Suscripción:* #{sub['id']} — {sub['colonia']} (radio {sub['radio_m']} m)\n"
@@ -447,11 +508,21 @@ async def revisar_nuevos_reportes_suscripciones(
             continue
 
         ya_enviados = db_manager.obtener_folios_notificados(sub_id)
-        nuevos = [
-            rep
-            for rep in reportes_validos
-            if str(rep.get("folio", "")).strip().upper() not in ya_enviados
-        ]
+        nuevos: list[dict[str, Any]] = []
+        historicos_para_sellar: list[str] = []
+        for rep in reportes_validos:
+            folio_rep = str(rep.get("folio", "")).strip().upper()
+            if folio_rep in ya_enviados:
+                continue
+            # Regla estricta: solo notificar reportes con timestamp superior a la hora de registro
+            if not _es_posterior_a_registro_suscripcion(rep, sub):
+                historicos_para_sellar.append(folio_rep)
+                continue
+            nuevos.append(rep)
+
+        if historicos_para_sellar:
+            db_manager.marcar_baseline_suscripcion(sub_id, historicos_para_sellar)
+
         if not nuevos:
             continue
 
@@ -892,6 +963,7 @@ def construir_conversation_handler_alertas(
             colonia_id_e05=datos.get("colonia_id_e05"),
         )
         # Inicializar baseline inmediatamente contra E01 (radio + polígono de colonia) para notificar solo NUEVOS validados
+        folios_base: list[str] = []
         if cliente_e01.habilitado:
             reportes_base, _ = await asyncio.to_thread(
                 _consultar_reportes_suscripcion,
@@ -905,7 +977,8 @@ def construir_conversation_handler_alertas(
                     for r in reportes_base
                     if r.get("folio")
                 ]
-                db_manager.marcar_baseline_suscripcion(int(sub["id"]), folios_base)
+        # Marcar baseline inicializado siempre; el filtro estricto por timestamp (creada_en) impide cualquier spam histórico
+        db_manager.marcar_baseline_suscripcion(int(sub["id"]), folios_base)
 
         cobertura_txt = (
             f"Colonia *{sub['colonia']}* + radio de *{sub['radio_m']} metros*"

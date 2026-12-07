@@ -7,6 +7,7 @@ import importlib.util
 import json
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -506,12 +507,14 @@ def test_monitor_automatico_e07_notifica_nuevos_validados_y_evita_spam_historico
         assert bot_mock.send_message.await_count == 0
 
         # 2. Llegan un reporte nuevo validado desde Portal Web (RVE) y uno VFS (que nunca debe enviarse)
+        ts_nuevo = int(datetime.now(timezone.utc).timestamp()) + 120
         reportes_api.insert(
             0,
             {
                 "folio": "VS-WEBNEW0001",
                 "tipo": "RVE",
                 "fecha_hecho": "2026-12-06 18:15:00",
+                "publicado_ts": ts_nuevo,
                 "estado": "validado",
                 "lat": 22.152,
                 "lon": -100.976,
@@ -523,6 +526,7 @@ def test_monitor_automatico_e07_notifica_nuevos_validados_y_evita_spam_historico
                 "folio": "VS-VFSNO00001",
                 "tipo": "VFS",
                 "fecha_hecho": "2026-12-06 18:20:00",
+                "publicado_ts": ts_nuevo,
                 "estado": "validado",
                 "lat": 22.152,
                 "lon": -100.976,
@@ -592,12 +596,14 @@ def test_suscripcion_nueva_inicializa_baseline_y_notifica_al_validar(
         assert "VS-PREV000001" in db.obtener_folios_notificados(subs[0]["id"])
 
         # Llega un reporte nuevo validado en la zona -> primera corrida del monitor ya notifica!
+        ts_nuevo = int(datetime.now(timezone.utc).timestamp()) + 120
         reportes_api.insert(
             0,
             {
                 "folio": "VS-NEWVAL0009",
                 "tipo": "RCH",
                 "fecha_hecho": "2026-12-06 19:00:00",
+                "publicado_ts": ts_nuevo,
                 "estado": "validado",
                 "lat": 22.152,
                 "lon": -100.976,
@@ -668,12 +674,14 @@ def test_monitor_automatico_notifica_reporte_en_misma_colonia_fuera_de_radio(
         assert "VS-COLHIST01" in db.obtener_folios_notificados(subs[0]["id"])
 
         # Se valida un nuevo reporte dentro del polígono 534 fuera de los 250 m
+        ts_nuevo = int(datetime.now(timezone.utc).timestamp()) + 120
         reportes_colonia.insert(
             0,
             {
                 "folio": "VS-COLNEW534",
                 "tipo": "FRA",
                 "fecha_hecho": "2026-12-06 20:10:00",
+                "publicado_ts": ts_nuevo,
                 "estado": "validado",
                 "lat": None,
                 "lon": None,
@@ -759,6 +767,7 @@ def test_alerta_telegram_incluye_resumen_automatico_sin_pii(tmp_path: Path, monk
         db.marcar_baseline_suscripcion(sub["id"], [])
 
         # Caso 1: E01 entrega resumen ya redactado
+        ts_nuevo = int(datetime.now(timezone.utc).timestamp()) + 120
         reportes_api.append(
             {
                 "folio": "VS-RESAPI0001",
@@ -766,6 +775,7 @@ def test_alerta_telegram_incluye_resumen_automatico_sin_pii(tmp_path: Path, monk
                 "tipo_nombre": "Robo de autopartes",
                 "resumen": "Robo de autopartes: avistamiento de sospechoso vulnerando vehículo estacionado.",
                 "fecha_hecho": "2026-12-06 21:15:00",
+                "publicado_ts": ts_nuevo,
                 "estado": "validado",
                 "lat": 22.162,
                 "lon": -100.980,
@@ -779,6 +789,7 @@ def test_alerta_telegram_incluye_resumen_automatico_sin_pii(tmp_path: Path, monk
                 "tipo_nombre": "Robo a transeúnte",
                 "descripcion": "Asalto cerca de esquina_norte; contactar al 4441234567 o juan@ejemplo.mx placas UWA-123-B.",
                 "fecha_hecho": "2026-12-06 21:16:00",
+                "publicado_ts": ts_nuevo + 10,
                 "estado": "validado",
                 "lat": 22.162,
                 "lon": -100.980,
@@ -922,3 +933,107 @@ def test_deduplicacion_automatica_suscripciones_preexistentes(tmp_path: Path) ->
     assert subs[0]["radio_m"] == 1000
     folios = db.obtener_folios_notificados(subs[0]["id"])
     assert {"VS-AAA0000001", "VS-BBB0000002"}.issubset(folios)
+
+
+def test_filtro_estricto_timestamp_bloquea_historicos_incluso_sin_baseline(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Incluso con alertas_enviadas vacío y zonas horarias UTC vs -06:00, solo notifica reportes con timestamp > creada_en."""
+    ahora_utc = datetime.now(timezone.utc).replace(microsecond=0)
+    ahora_ts = int(ahora_utc.timestamp())
+
+    reportes_api: list[dict] = [
+        # 1. Histórico viejo (hace 3 días)
+        {
+            "folio": "VS-OLD0000001",
+            "tipo": "RTR",
+            "fecha_hecho": (ahora_utc - timedelta(days=3)).strftime("%Y-%m-%d %H:%M:%S"),
+            "publicado_ts": ahora_ts - 3 * 86400,
+            "estado": "validado",
+            "lat": 22.162,
+            "lon": -100.980,
+        },
+        # 2. Histórico en formato UTC Z 5 segundos antes del registro
+        {
+            "folio": "VS-OLDUTC0002",
+            "tipo": "RVE",
+            "fecha_hecho": "2026-12-01 12:00:00",
+            "publicado_en": (ahora_utc - timedelta(seconds=5)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "estado": "validado",
+            "lat": 22.162,
+            "lon": -100.980,
+        },
+        # 3. Exactamente igual al segundo de registro (NO es superior -> NO debe enviarse)
+        {
+            "folio": "VS-EQUAL00003",
+            "tipo": "DAN",
+            "fecha_hecho": "2026-12-01 12:00:00",
+            "publicado_ts": ahora_ts,
+            "estado": "validado",
+            "lat": 22.162,
+            "lon": -100.980,
+        },
+        # 4. Sin marca de tiempo válida -> bloqueado por seguridad
+        {
+            "folio": "VS-NOTIME0004",
+            "tipo": "SOS",
+            "estado": "validado",
+            "lat": 22.162,
+            "lon": -100.980,
+        },
+        # 5. Genuinamente posterior (+30s en UTC Z) aunque fecha_hecho haya sido 30 min antes -> SÍ notifica
+        {
+            "folio": "VS-POSTNEW005",
+            "tipo": "RAP",
+            "tipo_nombre": "Robo de autopartes",
+            "resumen": "Robo de autopartes: incidente reciente validado tras suscripción.",
+            "fecha_hecho": (ahora_utc - timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M:%S"),
+            "publicado_en": (ahora_utc + timedelta(seconds=30)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "estado": "validado",
+            "lat": 22.162,
+            "lon": -100.980,
+        },
+    ]
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 5.0):
+        parsed = urlparse(req.full_url)
+        if parsed.path == "/api/v1/geo/inversa":
+            return _FakeHttpResponse(200, {"colonia": {"id": 534, "nombre": "SANTIAGO"}, "ageb": None})
+        return _FakeHttpResponse(
+            200,
+            {"datos": list(reportes_api), "meta": {"pagina": 1, "por_pagina": 100, "total": len(reportes_api)}},
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "strict_ts.db"))
+        db.inicializar_bd()
+        # Simular suscripción recién creada en servidor con baseline vacío (sin ningún folio sellado)
+        tz_slp = timezone(timedelta(hours=-6))
+        creada_iso = ahora_utc.astimezone(tz_slp).isoformat(timespec="seconds")
+        with db._conectar() as conn:
+            conn.execute(
+                "INSERT INTO suscripciones (chat_id, lat, lon, radio_m, colonia, colonia_id_e05, creada_en, baseline_inicializado) "
+                "VALUES ('991', 22.1618, -100.9802, 500, 'Barrio de Santiago', 534, ?, 1);",
+                (creada_iso,),
+            )
+            conn.commit()
+
+        bot_mock = MagicMock()
+        bot_mock.send_message = AsyncMock()
+        client = E01ApiClient("http://localhost:8000")
+
+        enviadas = await revisar_nuevos_reportes_suscripciones(bot_mock, db, client)
+        assert enviadas == 1
+        assert bot_mock.send_message.await_count == 1
+        txt = bot_mock.send_message.await_args.kwargs["text"]
+        assert "VS-POSTNEW005" in txt
+        for bloqueado in ("VS-OLD0000001", "VS-OLDUTC0002", "VS-EQUAL00003", "VS-NOTIME0004"):
+            assert bloqueado not in txt
+
+        # Segunda pasada: 0 duplicados
+        bot_mock.send_message.reset_mock()
+        assert await revisar_nuevos_reportes_suscripciones(bot_mock, db, client) == 0
+
+    asyncio.run(ejecutar())
