@@ -1,4 +1,4 @@
-﻿# VigíaSLP — Utilidades compartidas de instalación y operación (Windows PowerShell 5.1+)
+﻿# VigíaSLP - Utilidades compartidas de instalación y operación (Windows PowerShell 5.1+)
 
 Set-StrictMode -Version Latest
 # Evitar que PowerShell 5.1 bajo chcp 65001 inyecte BOM UTF-8 al hacer pipe hacia ejecutables nativos (php/mysql/python)
@@ -340,4 +340,65 @@ function Read-ConfigLocalDbPass {
         return $Matches[1]
     }
     return ""
+}
+
+function Test-IsRealResendKey {
+    param([string]$ApiKey)
+    if (-not $ApiKey) { return $false }
+    if ($ApiKey -match "REEMPLAZAR|TU_API_KEY|EJEMPLO") { return $false }
+    return ($ApiKey.Trim() -match "^re_[A-Za-z0-9_]{12,}$")
+}
+
+function Read-ConfigLocalValue {
+    param([string]$ConfigPath, [string]$KeyName)
+    if (-not (Test-Path $ConfigPath)) { return "" }
+    $txt = Get-Content -Path $ConfigPath -Raw -Encoding UTF8
+    $pat = "'" + [regex]::Escape($KeyName) + "'\s*=>\s*'([^']*)'"
+    if ($txt -match $pat) {
+        return $Matches[1]
+    }
+    return ""
+}
+
+function Set-ConfigLocalResend {
+    param(
+        [Parameter(Mandatory = $true)][string]$PhpExe,
+        [Parameter(Mandatory = $true)][string]$ConfigPath,
+        [Parameter(Mandatory = $true)][string]$ApiKey,
+        [string]$FromAddress = "VigíaSLP <onboarding@resend.dev>",
+        [string]$PortalUrl = "http://localhost/vigiaslp"
+    )
+    $tmpPhp = Join-Path $env:TEMP ("vigiaslp_cfg_" + [guid]::NewGuid().ToString("N") + ".php")
+    $phpBody = @'
+<?php
+$path = getenv('VIGIA_CFG_PATH');
+$cfg = require $path;
+if (!is_array($cfg)) { exit(1); }
+$cfg['resend_api_key'] = getenv('VIGIA_RESEND_KEY') ?: '';
+$cfg['resend_from']    = getenv('VIGIA_RESEND_FROM') ?: 'VigíaSLP <onboarding@resend.dev>';
+$cfg['portal_url']     = getenv('VIGIA_PORTAL_URL') ?: 'http://localhost/vigiaslp';
+$out = "<?php\n\nreturn " . var_export($cfg, true) . ";\n";
+if (file_put_contents($path, $out) === false) { exit(2); }
+'@
+    $prevCfg  = $env:VIGIA_CFG_PATH
+    $prevKey  = $env:VIGIA_RESEND_KEY
+    $prevFrom = $env:VIGIA_RESEND_FROM
+    $prevUrl  = $env:VIGIA_PORTAL_URL
+    try {
+        Write-Utf8NoBom -Path $tmpPhp -Content $phpBody
+        $env:VIGIA_CFG_PATH    = $ConfigPath
+        $env:VIGIA_RESEND_KEY  = $ApiKey.Trim()
+        $env:VIGIA_RESEND_FROM = if ($FromAddress.Trim()) { $FromAddress.Trim() } else { "VigíaSLP <onboarding@resend.dev>" }
+        $env:VIGIA_PORTAL_URL  = if ($PortalUrl.Trim()) { $PortalUrl.Trim() } else { "http://localhost/vigiaslp" }
+        & $PhpExe $tmpPhp
+        if ($LASTEXITCODE -ne 0) {
+            throw "PHP no pudo actualizar $ConfigPath (código $LASTEXITCODE)."
+        }
+    } finally {
+        $env:VIGIA_CFG_PATH    = $prevCfg
+        $env:VIGIA_RESEND_KEY  = $prevKey
+        $env:VIGIA_RESEND_FROM = $prevFrom
+        $env:VIGIA_PORTAL_URL  = $prevUrl
+        Remove-Item -Path $tmpPhp -Force -ErrorAction SilentlyContinue
+    }
 }

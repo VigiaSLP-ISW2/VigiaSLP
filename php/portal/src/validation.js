@@ -35,7 +35,7 @@ export function validarFolioUnificado(folio) {
   if (typeof folio !== 'string' || !FOLIO_UNIFICADO_RE.test(folio.trim().toUpperCase())) {
     return {
       valido: false,
-      error: 'Formato inválido. Usa VS-XXXXXXXXXX, VSLP-TG-XXXX, E08-DEMO-XXX o VIG-XXXX-XXXX.',
+      error: 'Formato inválido. Usa un folio oficial como VS-XXXXXXXXXX o VSLP-TG-XXXX.',
     };
   }
   return { valido: true, error: null };

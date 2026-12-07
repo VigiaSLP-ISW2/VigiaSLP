@@ -15,7 +15,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Get-VigiaslpRepoRoot
 $BotDir   = Join-Path $RepoRoot "modulos\e06-bot-reporte"
 
-Write-Banner "VigíaSLP — Inicio Rápido del Sistema" "Encendiendo Portal Web, API Central y Bot Unificado E06 + E07"
+Write-Banner "VigíaSLP - Inicio Rápido del Sistema" "Encendiendo Portal Web, API Central y Bot Unificado E06 + E07"
 
 $xampp = Find-XamppDir -Preferred $XamppDir
 if (-not $xampp) {
@@ -38,6 +38,15 @@ if (-not (Test-Path $cfgPath)) {
 if ($SyncWeb) {
     Write-Host "Sincronizando cambios de php/ hacia $webDest..." -ForegroundColor Gray
     Copy-Item -Path (Join-Path $RepoRoot "php\*") -Destination $webDest -Recurse -Force
+    foreach ($htRel in @(".htaccess", "storage\.htaccess", "api\v1\.htaccess")) {
+        $srcHt = Join-Path $RepoRoot ("php\" + $htRel)
+        $dstHt = Join-Path $webDest $htRel
+        if (Test-Path $srcHt) {
+            $dstDir = Split-Path -Parent $dstHt
+            if ($dstDir -and -not (Test-Path $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
+            Copy-Item -Path $srcHt -Destination $dstHt -Force
+        }
+    }
     Write-Ok "Portal Web actualizado."
 }
 

@@ -64,7 +64,7 @@ export function clasificarTexto(descripcion) {
   return { clave: mejor, nombre: sel.nombre, publicable: sel.publicable, puntaje: mejorPuntaje };
 }
 
-export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsultar }) {
+export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAMapa, alIrAConsultar }) {
   const fab = document.getElementById('chatbot-fab');
   const panel = document.getElementById('chatbot-panel');
   const btnCerrar = document.getElementById('chatbot-cerrar');
@@ -119,7 +119,8 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
         [
           { texto: 'Telegram Web ↗', href: TELEGRAM_WEB_URL },
           { texto: 'App Telegram ↗', href: TELEGRAM_APP_URL },
-          { texto: 'Ir al Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
+          ...(typeof alIrAMapa === 'function' ? [{ texto: 'Mapa E03', onClick: () => { alIrAMapa(); cerrar(); } }] : []),
+          { texto: 'Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
         ]
       );
     }
@@ -179,7 +180,7 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
     if (cmd === '/mireporte') {
       const folio = (partes[1] || '').trim().toUpperCase();
       if (!folio) {
-        agregarMensaje('Indica un folio válido. Ejemplo: /mireporte E08-DEMO-001 o /mireporte VS-88C21C99A9');
+        agregarMensaje('Indica el folio que deseas consultar. Ejemplo: /mireporte VS-88C21C99A9 o /mireporte VSLP-TG-0001');
         return;
       }
       try {
@@ -213,6 +214,7 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
           'bot',
           [
             { texto: 'Configurar zona en Telegram ↗', href: urlTelegram('alertas') },
+            ...(typeof alIrAMapa === 'function' ? [{ texto: 'Ver en Mapa E03', onClick: () => { alIrAMapa(); cerrar(); } }] : []),
             { texto: 'Ir al Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
           ]
         );

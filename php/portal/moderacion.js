@@ -30,8 +30,73 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
   let actual = null;
   let pagina = 1;
   let totalPag = 1;
+  let timerAuto = null;
+  let sincronizando = false;
+  let firmaCola = '';
+  let firmaAuditoria = '';
+  let foliosConocidos = new Set();
+  let colaCargadaUnaVez = false;
+  let blobUrlsActivos = [];
+  const AUTO_REFRESH_MS = 5000;
 
   const boxMsg = $('mod-mensaje');
+
+  function liberarBlobUrls() {
+    for (const url of blobUrlsActivos) {
+      try { URL.revokeObjectURL(url); } catch { /* noop */ }
+    }
+    blobUrlsActivos = [];
+  }
+
+  function cerrarLightbox() {
+    const lb = $('mod-lightbox');
+    if (lb) lb.hidden = true;
+    const img = $('mod-lightbox-img');
+    if (img) img.removeAttribute('src');
+  }
+
+  function abrirLightbox(url, titulo) {
+    const lb = $('mod-lightbox');
+    const img = $('mod-lightbox-img');
+    const tit = $('mod-lightbox-titulo');
+    if (!lb || !img) return;
+    img.src = url;
+    if (tit) tit.textContent = titulo || 'Evidencia fotográfica';
+    lb.hidden = false;
+  }
+
+  function horaActualTexto() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function actualizarEstadoVivo(texto, destacar = false) {
+    const el = $('mod-live-status');
+    if (!el) return;
+    el.textContent = texto;
+    el.classList.toggle('alerta-nueva', Boolean(destacar));
+  }
+
+  function esPanelVisible() {
+    if (!token || document.hidden) return false;
+    const vista = $('vista-moderacion');
+    return !vista || !vista.hidden;
+  }
+
+  function detenerAutoRefresco() {
+    if (timerAuto) {
+      clearInterval(timerAuto);
+      timerAuto = null;
+    }
+  }
+
+  function iniciarAutoRefresco() {
+    detenerAutoRefresco();
+    timerAuto = setInterval(() => {
+      if (esPanelVisible()) refrescarEnVivo(false);
+    }, AUTO_REFRESH_MS);
+  }
 
   function mostrarMensaje(texto = '', tipo = 'info') {
     if (!boxMsg) return;
@@ -46,11 +111,18 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
   }
 
   function limpiarSesion() {
+    detenerAutoRefresco();
+    liberarBlobUrls();
+    cerrarLightbox();
     token = '';
     usuarioActual = '';
     rolActual = '';
     actual = null;
     pagina = 1;
+    firmaCola = '';
+    firmaAuditoria = '';
+    foliosConocidos = new Set();
+    colaCargadaUnaVez = false;
     if ($('mod-clave')) $('mod-clave').value = '';
     if ($('mod-login-wrap')) $('mod-login-wrap').hidden = false;
     if ($('mod-sesion-wrap')) $('mod-sesion-wrap').hidden = true;
@@ -62,11 +134,82 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
 
   function mostrarVacioInspector() {
     actual = null;
+    liberarBlobUrls();
+    cerrarLightbox();
     const insp = $('mod-inspector');
     if (insp) insp.classList.remove('activo');
     if ($('mod-inspector-vacio')) $('mod-inspector-vacio').hidden = false;
     if ($('mod-detalle-contenido')) $('mod-detalle-contenido').hidden = true;
+    if ($('mod-evidencias')) $('mod-evidencias').replaceChildren();
     document.querySelectorAll('#mod-cola tr.fila-activa').forEach((tr) => tr.classList.remove('fila-activa'));
+  }
+
+  async function cargarEvidenciasReporte(folio, evidencias) {
+    const cont = $('mod-evidencias');
+    if (!cont) return;
+    liberarBlobUrls();
+    cont.replaceChildren();
+
+    const lista = Array.isArray(evidencias) ? evidencias : [];
+    if ($('mod-det-evidencias-cnt')) {
+      $('mod-det-evidencias-cnt').textContent = lista.length
+        ? `${lista.length} archivo(s) · sin EXIF`
+        : '0';
+    }
+    if (!lista.length) {
+      const vacio = document.createElement('div');
+      vacio.className = 'mod-evidencia-vacio';
+      vacio.textContent = 'Sin evidencias fotográficas adjuntas en este reporte.';
+      cont.append(vacio);
+      return;
+    }
+
+    for (let i = 0; i < lista.length; i += 1) {
+      const ev = lista[i];
+      const card = document.createElement('div');
+      card.className = 'mod-evidencia-card cargando';
+      card.textContent = `Cargando evidencia ${i + 1}…`;
+      cont.append(card);
+
+      try {
+        const resp = await fetch(
+          `${base}/moderacion/reportes/${encodeURIComponent(folio)}/evidencias/${encodeURIComponent(ev.id)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+
+        // Si el moderador cambió de expediente mientras descargaba, liberar inmediatamente
+        if (!actual || actual.folio !== folio) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        blobUrlsActivos.push(url);
+
+        const ext = ev.mime === 'image/png' ? 'PNG' : 'JPG';
+        const kb = Math.max(1, Math.round(Number(ev.tamano_bytes || 0) / 1024));
+        const titulo = `${folio} · Evidencia ${i + 1} (${ext}, ${kb} KB)`;
+
+        card.className = 'mod-evidencia-card';
+        card.replaceChildren();
+
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = titulo;
+        img.loading = 'lazy';
+
+        const pie = document.createElement('div');
+        pie.className = 'mod-evidencia-pie';
+        pie.innerHTML = `<span class="mono">${ext} · ${kb} KB</span><span>Ampliar</span>`;
+
+        card.append(img, pie);
+        card.addEventListener('click', () => abrirLightbox(url, titulo));
+      } catch {
+        card.className = 'mod-evidencia-card error';
+        card.textContent = `No se pudo cargar la evidencia #${ev.id}.`;
+      }
+    }
   }
 
   async function pedirAuth(ruta, method = 'GET', body = null) {
@@ -136,14 +279,41 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
     }
   }
 
-  async function cargarCola() {
+  async function cargarCola({ silencioso = false } = {}) {
     const q = new URLSearchParams({ pagina: String(pagina), por_pagina: '15' });
     const est = $('mod-filtro-estado')?.value || '';
     const tip = $('mod-filtro-tipo')?.value || '';
+    const ord = $('mod-filtro-orden')?.value || 'recientes';
     if (est) q.set('estado', est);
     if (tip) q.set('tipo', tip);
+    if (ord) q.set('orden', ord);
 
     const d = await pedirAuth(`/moderacion/reportes?${q}`);
+    const datos = Array.isArray(d.datos) ? d.datos : [];
+    const nuevaFirma = JSON.stringify([
+      d.meta?.total ?? 0,
+      pagina,
+      est,
+      tip,
+      ord,
+      datos.map((r) => [r.folio, r.estado, r.evidencias_count ?? 0]),
+    ]);
+
+    if (silencioso && nuevaFirma === firmaCola) {
+      actualizarEstadoVivo(`En vivo · ${horaActualTexto()}`, false);
+      return 0;
+    }
+
+    const nuevosFolios = new Set();
+    if (colaCargadaUnaVez && silencioso) {
+      for (const r of datos) {
+        if (!foliosConocidos.has(r.folio)) nuevosFolios.add(r.folio);
+      }
+    }
+    for (const r of datos) foliosConocidos.add(r.folio);
+    colaCargadaUnaVez = true;
+    firmaCola = nuevaFirma;
+
     const tbody = $('mod-cola');
     tbody.replaceChildren();
 
@@ -152,24 +322,32 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
     $('mod-btn-ant').disabled = pagina <= 1;
     $('mod-btn-sig').disabled = pagina >= totalPag;
 
-    if (!d.datos || !d.datos.length) {
+    if (!datos.length) {
       const tr = document.createElement('tr');
       tr.innerHTML = '<td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">No hay reportes con los filtros seleccionados.</td>';
       tbody.append(tr);
-      return;
+      actualizarEstadoVivo(`En vivo · ${horaActualTexto()}`, false);
+      return 0;
     }
 
-    for (const r of d.datos) {
+    for (const r of datos) {
       const tr = document.createElement('tr');
       tr.dataset.folio = r.folio;
       tr.style.cursor = 'pointer';
       if (actual && actual.folio === r.folio) tr.classList.add('fila-activa');
+      if (nuevosFolios.has(r.folio)) tr.classList.add('fila-nueva');
 
       const tdFolio = document.createElement('td');
       tdFolio.className = 'mono';
       tdFolio.style.color = '#f4f4f5';
       tdFolio.style.fontWeight = '600';
       tdFolio.textContent = r.folio;
+      if (Number(r.evidencias_count || 0) > 0) {
+        const tag = document.createElement('span');
+        tag.className = 'tag-evidencia';
+        tag.textContent = `${r.evidencias_count} IMG`;
+        tdFolio.append(tag);
+      }
 
       const tdTipo = document.createElement('td');
       tdTipo.textContent = r.tipo;
@@ -199,25 +377,37 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
       tr.append(tdFolio, tdTipo, tdCanal, tdFecha, tdEst, tdAcc);
       tbody.append(tr);
     }
+
+    if (nuevosFolios.size > 0) {
+      actualizarEstadoVivo(`+${nuevosFolios.size} nuevo(s) · ${horaActualTexto()}`, true);
+    } else {
+      actualizarEstadoVivo(`En vivo · ${horaActualTexto()}`, false);
+    }
+    return nuevosFolios.size;
   }
 
-  async function cargarAuditoria() {
+  async function cargarAuditoria({ silencioso = false } = {}) {
     const filtroFolio = ($('mod-aud-folio')?.value || '').trim().toUpperCase();
     const q = new URLSearchParams({ por_pagina: '25' });
     if (filtroFolio) q.set('folio', filtroFolio);
 
     const d = await pedirAuth(`/moderacion/auditoria?${q}`);
+    const datos = Array.isArray(d.datos) ? d.datos : [];
+    const nuevaFirma = JSON.stringify([filtroFolio, datos.map((r) => [r.fecha, r.folio, r.estado_nuevo])]);
+    if (silencioso && nuevaFirma === firmaAuditoria) return;
+    firmaAuditoria = nuevaFirma;
+
     const tbody = $('mod-auditoria');
     tbody.replaceChildren();
 
-    if (!d.datos || !d.datos.length) {
+    if (!datos.length) {
       const tr = document.createElement('tr');
       tr.innerHTML = '<td colspan="6" style="text-align:center;color:#94a3b8;padding:16px;">Sin registros en la bitácora.</td>';
       tbody.append(tr);
       return;
     }
 
-    for (const r of d.datos) {
+    for (const r of datos) {
       const tr = document.createElement('tr');
 
       const tdFecha = document.createElement('td');
@@ -246,6 +436,22 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
     }
   }
 
+  async function refrescarEnVivo(forzar = false) {
+    if (!token || sincronizando) return;
+    if (!forzar && !esPanelVisible()) return;
+    sincronizando = true;
+    try {
+      await Promise.all([
+        cargarCola({ silencioso: true }),
+        cargarAuditoria({ silencioso: true }),
+      ]);
+    } catch {
+      /* En modo silencioso ignorar microcortes; 401/403 ya cierra sesión en pedirAuth */
+    } finally {
+      sincronizando = false;
+    }
+  }
+
   async function abrirReporte(folio) {
     const insp = $('mod-inspector');
     $('mod-inspector-vacio').hidden = true;
@@ -269,13 +475,16 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
 
     let avisoTransicion = '';
     if (actual.estado === 'pendiente') {
-      await pedirAuth(`/moderacion/reportes/${encodeURIComponent(folio)}/estado`, 'POST', {
+      const resRev = await pedirAuth(`/moderacion/reportes/${encodeURIComponent(folio)}/estado`, 'POST', {
         estado: 'en_revision',
         motivo: '',
       });
       d = await pedirAuth(`/moderacion/reportes/${encodeURIComponent(folio)}`);
       actual = d.datos;
-      avisoTransicion = `Reporte ${folio} tomado automáticamente en revisión (RF-08.3).`;
+      const notaCorreoRev = resRev?.correo_notificado
+        ? ' Notificación "En revisión" enviada por correo.'
+        : '';
+      avisoTransicion = `Reporte ${folio} tomado automáticamente en revisión (RF-08.3).${notaCorreoRev}`;
       await Promise.all([cargarCola(), cargarAuditoria()]);
     }
 
@@ -298,6 +507,12 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
         : 'N/D';
     $('mod-det-desc').textContent = actual.descripcion || '(Sin descripción)';
     $('mod-det-geo').textContent = 'Resolviendo colonia E05…';
+    if ($('mod-det-modalidad')) {
+      $('mod-det-modalidad').textContent = actual.modalidad === 'identificado'
+        ? `Identificado (${actual.correo_enmascarado || 'correo activo'})`
+        : 'Anónimo';
+    }
+    cargarEvidenciasReporte(actual.folio, actual.evidencias);
 
     // Mostrar formulario de decisión si está en revisión, o estado final si ya se resolvió
     const enRev = actual.estado === 'en_revision';
@@ -376,9 +591,14 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
       $('mod-sesion-etiqueta').textContent = `${u} · Rol: ${d.rol}`;
       $('mod-privado').hidden = false;
       pagina = 1;
+      firmaCola = '';
+      firmaAuditoria = '';
+      foliosConocidos = new Set();
+      colaCargadaUnaVez = false;
       mostrarVacioInspector();
       await Promise.all([cargarCatalogoFiltro(), cargarCola(), cargarAuditoria()]);
-      mostrarMensaje(`Sesión iniciada correctamente como ${u} (${d.rol}).`, 'ok');
+      iniciarAutoRefresco();
+      mostrarMensaje(`Sesión iniciada correctamente como ${u} (${d.rol}). Sincronización automática activa cada 5 s.`, 'ok');
     });
   });
 
@@ -387,16 +607,21 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
     mostrarMensaje('Sesión cerrada.', 'info');
   });
 
-  $('mod-btn-filtrar')?.addEventListener('click', () => {
+  const aplicarFiltrosCola = () => {
     pagina = 1;
+    firmaCola = '';
+    colaCargadaUnaVez = false;
     ejecutar(cargarCola);
-  });
+  };
+  $('mod-btn-filtrar')?.addEventListener('click', aplicarFiltrosCola);
+  $('mod-filtro-estado')?.addEventListener('change', () => { if (token) aplicarFiltrosCola(); });
+  $('mod-filtro-tipo')?.addEventListener('change', () => { if (token) aplicarFiltrosCola(); });
+  $('mod-filtro-orden')?.addEventListener('change', () => { if (token) aplicarFiltrosCola(); });
 
-  $('mod-btn-refrescar')?.addEventListener('click', () => {
-    ejecutar(async () => {
-      await Promise.all([cargarCola(), cargarAuditoria()]);
-      if (actual) await abrirReporte(actual.folio);
-    });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && esPanelVisible()) {
+      refrescarEnVivo(true);
+    }
   });
 
   $('mod-btn-ant')?.addEventListener('click', () => {
@@ -414,6 +639,15 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
   });
 
   $('mod-btn-cerrar-detalle')?.addEventListener('click', mostrarVacioInspector);
+  $('mod-lightbox-cerrar')?.addEventListener('click', cerrarLightbox);
+  $('mod-lightbox')?.addEventListener('click', (ev) => {
+    if (ev.target === $('mod-lightbox')) cerrarLightbox();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && $('mod-lightbox') && !$('mod-lightbox').hidden) {
+      cerrarLightbox();
+    }
+  });
 
   document.querySelectorAll('.chip-motivo').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -432,12 +666,19 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
         mostrarMensaje('El motivo es obligatorio para registrar la resolución final.', 'error');
         return;
       }
-      await pedirAuth(`/moderacion/reportes/${encodeURIComponent(actual.folio)}/estado`, 'POST', {
+      const resEst = await pedirAuth(`/moderacion/reportes/${encodeURIComponent(actual.folio)}/estado`, 'POST', {
         estado: destino,
         motivo,
       });
+      const esIdentificado = actual.modalidad === 'identificado';
       await Promise.all([cargarCola(), cargarAuditoria(), abrirReporte(actual.folio)]);
-      mostrarMensaje(`Decisión "${ETQ[destino] || destino}" registrada y auditada para ${actual.folio}.`, 'ok');
+      let sufijoCorreo = '';
+      if (resEst?.correo_notificado) {
+        sufijoCorreo = ' Notificación enviada por correo al ciudadano.';
+      } else if (esIdentificado) {
+        sufijoCorreo = ' Correo registrado (pendiente de verificación de remitente/destinatario en Resend).';
+      }
+      mostrarMensaje(`Decisión "${ETQ[destino] || destino}" registrada y auditada para ${actual.folio}.${sufijoCorreo}`, 'ok');
       if (typeof alCambiarDatos === 'function') alCambiarDatos();
     });
   });
@@ -445,5 +686,8 @@ export function iniciarConsolaModeracion({ apiBase = 'api/v1', alCambiarDatos = 
   $('mod-btn-auditoria')?.addEventListener('click', () => ejecutar(cargarAuditoria));
 
   cargarCatalogoFiltro();
-  return { cargarCatalogoFiltro };
+  return {
+    cargarCatalogoFiltro,
+    refrescarAhora: () => refrescarEnVivo(true),
+  };
 }

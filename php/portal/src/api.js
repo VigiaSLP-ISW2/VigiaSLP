@@ -1,40 +1,7 @@
-// Cliente API E02 — Avance 2 §7 OpenAPI. En Avance 3 apunta al mock que replica
-// el contrato; en staging se cambia VITE_API_URL a la URL de E1 sin tocar el resto.
-// Endpoints: POST /reportes, GET /catalogos/delitos, GET /reportes/{folio}
+// Cliente HTTP del Portal Ciudadano VigíaSLP conectado a la API Central E01 + E09 + E08 + E05.
 import { CATALOGO_DELITOS } from './catalog.js';
-import { validarReporte, validarFolio } from './validation.js';
-import { generarFolio } from './folio.js';
+import { validarReporte } from './validation.js';
 
-// Mock en memoria que replica el contrato (para demo / pruebas sin staging de E1).
-export function crearMockApi() {
-  const reportes = new Map();
-  // Semilla: un folio de ejemplo para la demo de consulta.
-  reportes.set('VIG-2026-1842', { folio: 'VIG-2026-1842', estado: 'En revisión', tipo_delito: 'RTR' });
-  return {
-    async getCatalogo() {
-      return { delitos: CATALOGO_DELITOS };
-    },
-    async crearReporte(draft) {
-      const v = validarReporte(draft);
-      if (!v.valido) {
-        const e = new Error('Validación del servidor');
-        e.status = 400; e.errores = v.errores; throw e;
-      }
-      const folio = generarFolio();
-      const reporte = { folio, estado: 'Recibido', ...draft };
-      reportes.set(folio, reporte);
-      return { folio, estado: 'Recibido' };
-    },
-    async consultarFolio(folio) {
-      const v = validarFolio(folio);
-      if (!v.valido) { const e = new Error(v.error); e.status = 400; throw e; }
-      const r = reportes.get(folio.trim().toUpperCase());
-      if (!r) { const e = new Error('No se encontró ningún reporte asociado al folio ingresado.'); e.status = 404; throw e; }
-      return { folio: r.folio, estado: r.estado, tipo_delito: r.tipo_delito };
-    },
-    _reportes: reportes,
-  };
-}
 export function construirPayloadReporte(draft) {
   // Contrato POST /reportes — Avance 2 §7 (nombres exactos).
   return {
@@ -65,9 +32,13 @@ export function crearApiReal(baseUrl = 'api/v1') {
   const base = String(baseUrl).replace(/\/+$/, '');
 
   async function pedir(ruta, opciones = {}) {
+    const esFormData = typeof FormData !== 'undefined' && opciones.body instanceof FormData;
+    const headersBase = esFormData
+      ? { Accept: 'application/json' }
+      : { Accept: 'application/json', 'Content-Type': 'application/json' };
     const resp = await fetch(`${base}${ruta}`, {
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(opciones.headers || {}) },
       ...opciones,
+      headers: { ...headersBase, ...(opciones.headers || {}) },
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
@@ -110,17 +81,40 @@ export function crearApiReal(baseUrl = 'api/v1') {
         e.errores = v.errores;
         throw e;
       }
-      const cuerpoE01 = {
+      const modalidad = draft.modalidad === 'identificado' ? 'identificado' : 'anonimo';
+      const correoContacto = modalidad === 'identificado' ? String(draft.correo_verificado || '').trim() : '';
+      const archivos = Array.isArray(draft.evidencias)
+        ? draft.evidencias.filter((f) => typeof Blob !== 'undefined' && f instanceof Blob)
+        : [];
+
+      const campos = {
         tipo: String(draft.tipo_delito).toUpperCase(),
         lat: Number(Number(draft.latitud).toFixed(6)),
         lon: Number(Number(draft.longitud).toFixed(6)),
         fecha_hecho: formatearFechaHechoE01(draft.fecha_hora),
         descripcion: String(draft.descripcion).trim().slice(0, 1000),
         canal: 'web',
+        modalidad,
+        ...(correoContacto ? { correo_contacto: correoContacto } : {}),
       };
+
+      if (archivos.length > 0 && typeof FormData !== 'undefined') {
+        const fd = new FormData();
+        for (const [k, val] of Object.entries(campos)) {
+          fd.append(k, String(val));
+        }
+        for (const archivo of archivos) {
+          fd.append('evidencias[]', archivo, archivo.name || 'evidencia.jpg');
+        }
+        return pedir('/reportes', {
+          method: 'POST',
+          body: fd,
+        });
+      }
+
       return pedir('/reportes', {
         method: 'POST',
-        body: JSON.stringify(cuerpoE01),
+        body: JSON.stringify(campos),
       });
     },
     async consultarFolio(folio) {
@@ -142,6 +136,25 @@ export function crearApiReal(baseUrl = 'api/v1') {
     },
     async reportesPublicos(porPagina = 1) {
       return pedir(`/reportes?por_pagina=${porPagina}`);
+    },
+    async reportesTodos({ desde = '', hasta = '', tipo = '' } = {}) {
+      const acumulados = [];
+      for (let pagina = 1; ; pagina += 1) {
+        const qs = new URLSearchParams({ orden: '-fecha', pagina: String(pagina), por_pagina: '100' });
+        if (desde) qs.set('desde', desde);
+        if (hasta) qs.set('hasta', hasta);
+        if (tipo) qs.set('tipo', tipo);
+        const res = await pedir(`/reportes?${qs}`);
+        const lote = Array.isArray(res?.datos) ? res.datos : [];
+        acumulados.push(...lote);
+        const total = Number(res?.meta?.total ?? acumulados.length);
+        if (!lote.length || acumulados.length >= total || pagina >= 50) {
+          return { datos: acumulados, total };
+        }
+      }
+    },
+    async geoMunicipio() {
+      return pedir('/geo/municipio');
     },
     async incidenciaResumen() {
       return pedir('/incidencia/resumen');

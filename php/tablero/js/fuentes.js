@@ -36,24 +36,5 @@
     },
   };
 
-  // Archivo de demostración: misma forma que las respuestas de E01.
-  let demo = null;
-  const FuenteDemo = {
-    nombre: "datos de demostración",
-    async cargar() {
-      if (!demo) demo = await pedirJSON("datos/reportes_demo.json");
-      return demo;
-    },
-    async reportes(desde, hasta) {
-      return (await this.cargar()).reportes.datos.filter((r) => {
-        const f = r.fecha_hecho.slice(0, 10);
-        return f >= desde && f <= hasta;
-      });
-    },
-    async tipos() {
-      return (await this.cargar()).tipos.datos.map((t) => ({ clave: t.clave, nombre: t.nombre }));
-    },
-  };
-
-  window.Fuentes = { FuenteE01, FuenteDemo, pedirJSON };
+  window.Fuentes = { FuenteE01, pedirJSON };
 })();

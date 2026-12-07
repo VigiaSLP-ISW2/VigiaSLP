@@ -10,8 +10,7 @@
   const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
   function elegirFuente() {
-    const usarDemo = new URLSearchParams(location.search).get("fuente") === "demo";
-    return usarDemo ? window.Fuentes.FuenteDemo : window.Fuentes.FuenteE01;
+    return window.Fuentes.FuenteE01;
   }
 
   async function reportesDelPeriodo(desde, hasta) {
@@ -177,7 +176,7 @@
       pintar();
     } catch (e) {
       $("error").textContent = "No se pudieron cargar los datos: " + e.message +
-        ". Revisa que la API de E01 esté encendida (o abre la página con ?fuente=demo).";
+        ". Verifica que la API central (E01) esté en ejecución.";
       $("error").hidden = false;
     }
   }

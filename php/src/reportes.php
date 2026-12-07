@@ -3,17 +3,78 @@ function wkt_punto(float $lon, float $lat): string {
     return sprintf('POINT(%.6F %.6F)', $lon, $lat);
 }
 
+/**
+ * Redacta un breve resumen preventivo en español a partir de la categoría y descripción del reporte,
+ * eliminando posibles datos personales (correos, teléfonos, URLs o placas) y sin exponer el texto crudo.
+ */
+function redactar_resumen_publico(string $tipoNombre, ?string $descripcion): string {
+    $cat = trim($tipoNombre) !== '' ? trim($tipoNombre) : 'Incidente ciudadano';
+    $txt = trim((string)$descripcion);
+    if ($txt === '' || preg_match('/^(dato sint[eé]tico|reporte sint[eé]tico)/iu', $txt)) {
+        return "Incidente reportado de {$cat} en la zona.";
+    }
+
+    // Saneamiento preventivo de posibles datos sensibles
+    $txt = preg_replace('/https?:\/\/\S+/iu', '[enlace]', $txt) ?? $txt;
+    $txt = preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu', '[correo]', $txt) ?? $txt;
+    $txt = preg_replace('/\b(?:\+?\d[\d\s\-()]{7,}\d)\b/u', '[teléfono]', $txt) ?? $txt;
+    $txt = preg_replace('/\b(?=[A-Z0-9\-]{5,10}\b)(?=.*\d)(?=.*[A-Z])[A-Z]{2,3}[-\s]?\d{2,4}[-\s]?[A-Z0-9]{0,2}\b/u', '[placas]', $txt) ?? $txt;
+    $txt = preg_replace('/\s+/u', ' ', $txt) ?? $txt;
+    $txt = trim($txt, " \t\n\r\0\x0B.;:-");
+
+    // Evitar redundancia si la descripción solo repite el nombre de la categoría
+    $norm = static function (string $s): string {
+        $s = mb_strtolower($s, 'UTF-8');
+        $s = strtr($s, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
+        $s = preg_replace('/[^a-z0-9\s]/', '', $s) ?? '';
+        return trim(preg_replace('/\s+/', ' ', $s) ?? '');
+    };
+    $normDesc = $norm($txt);
+    $normCat  = $norm($cat);
+    if ($normDesc === '' || $normDesc === $normCat || ($normCat !== '' && str_contains($normCat, $normDesc) && strlen($normDesc) < 28)) {
+        return "Incidente reportado de {$cat} en la zona.";
+    }
+
+    // Tomar primera idea/oración breve (máx. 150 caracteres sin cortar palabras)
+    if (preg_match('/^(.{25,150}?)[.!?](?:\s|$)/u', $txt, $m)) {
+        $extracto = trim($m[1]);
+    } elseif (mb_strlen($txt, 'UTF-8') > 150) {
+        $corte = mb_substr($txt, 0, 149, 'UTF-8');
+        $esp = mb_strrpos($corte, ' ', 0, 'UTF-8');
+        $extracto = rtrim($esp !== false && $esp > 40 ? mb_substr($corte, 0, $esp, 'UTF-8') : $corte, ' ,;:-') . '…';
+    } else {
+        $extracto = $txt;
+    }
+
+    // Minúscula inicial tras los dos puntos salvo siglas/nombres en mayúscula sostenida
+    $primera = mb_substr($extracto, 0, 1, 'UTF-8');
+    $segunda = mb_substr($extracto, 1, 1, 'UTF-8');
+    if ($primera !== '' && $segunda !== '' && mb_strtolower($segunda, 'UTF-8') === $segunda) {
+        $extracto = mb_strtolower($primera, 'UTF-8') . mb_substr($extracto, 1, null, 'UTF-8');
+    }
+    if (!str_ends_with($extracto, '…') && !str_ends_with($extracto, '.')) {
+        $extracto .= '.';
+    }
+
+    return "{$cat}: {$extracto}";
+}
+
 function crear_reporte(): never {
-    $d = cuerpo_json();
+    $contentType = strtolower((string)($_SERVER['CONTENT_TYPE'] ?? ''));
+    $esMultipart = str_starts_with($contentType, 'multipart/form-data');
+    $d = $esMultipart ? $_POST : cuerpo_json();
+
     $tipo = $d['tipo'] ?? null;
     if (!is_string($tipo)) error_api(400, 'datos_invalidos', 'Falta el tipo');
 
-    $s = db()->prepare('SELECT publicacion FROM tipo_delito WHERE clave = ? AND activo = 1');
+    $s = db()->prepare('SELECT nombre, publicacion FROM tipo_delito WHERE clave = ? AND activo = 1');
     $s->execute([$tipo]);
-    $pub = $s->fetchColumn();
-    if ($pub === false) error_api(400, 'tipo_invalido', 'Tipo de delito inexistente o inactivo');
+    $tipoFila = $s->fetch();
+    if ($tipoFila === false) error_api(400, 'tipo_invalido', 'Tipo de delito inexistente o inactivo');
+    $tipoNombre = (string)$tipoFila['nombre'];
+    $pub = (string)$tipoFila['publicacion'];
 
-    // Violencia familiar o sexual: no se publica, se orienta
+    // Violencia familiar o sexual: no se publica ni guarda evidencia/correo, se orienta
     if ($pub === 'no') {
         responder(['registrado' => false, 'mensaje' =>
             'Este caso no se registra en el mapa. Busca atención especializada; en una emergencia llama al 911.',
@@ -32,13 +93,70 @@ function crear_reporte(): never {
     }
     if (!in_array($canal, ['web', 'telegram'], true)) error_api(400, 'datos_invalidos', 'canal: web o telegram');
 
+    // RF-02.4 · Modalidad y correo electrónico privado para seguimiento
+    $modalidadRaw = $d['modalidad'] ?? 'anonimo';
+    $modalidad = is_string($modalidadRaw) ? strtolower(trim($modalidadRaw)) : '';
+    if ($modalidad === '') $modalidad = 'anonimo';
+    if (!in_array($modalidad, ['anonimo', 'identificado'], true)) {
+        error_api(400, 'datos_invalidos', 'modalidad: anonimo o identificado');
+    }
+    $correoContacto = null;
+    if ($modalidad === 'identificado') {
+        $correoRaw = $d['correo_contacto'] ?? ($d['correo_verificado'] ?? null);
+        $correoContacto = normalizar_correo_contacto($correoRaw);
+        if ($correoContacto === null) {
+            error_api(400, 'datos_invalidos', 'Indica un correo electrónico válido para la modalidad identificada');
+        }
+    }
+
+    // RF-02.5 · Validar y limpiar EXIF de imágenes adjuntas antes de insertar el reporte
+    $evidenciasPreparadas = $esMultipart ? preparar_evidencias_subidas() : [];
+
     $folio = 'VS-' . strtoupper(bin2hex(random_bytes(5)));
-    db()->prepare('INSERT INTO reporte
-        (folio, tipo, ubicacion, ubicacion_publica, fecha_hecho, descripcion, canal)
-        VALUES (?, ?, ST_GeomFromText(?,4326), ST_GeomFromText(?,4326), ?, ?, ?)')
-        ->execute([$folio, $tipo, wkt_punto($lon, $lat), wkt_punto(round($lon, 3), round($lat, 3)),
-                   $hecho->format('Y-m-d H:i:s'), trim($desc), $canal]);
-    responder(['registrado' => true, 'folio' => $folio, 'estado' => 'pendiente', 'aviso' => AVISO], 201);
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('INSERT INTO reporte
+            (folio, tipo, ubicacion, ubicacion_publica, fecha_hecho, descripcion, canal, modalidad, correo_contacto)
+            VALUES (?, ?, ST_GeomFromText(?,4326), ST_GeomFromText(?,4326), ?, ?, ?, ?, ?)')
+            ->execute([
+                $folio,
+                $tipo,
+                wkt_punto($lon, $lat),
+                wkt_punto(round($lon, 3), round($lat, 3)),
+                $hecho->format('Y-m-d H:i:s'),
+                trim($desc),
+                $canal,
+                $modalidad,
+                $correoContacto,
+            ]);
+        $evidenciasGuardadas = guardar_evidencias_reporte($folio, $evidenciasPreparadas);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+
+    $resCorreo = notificar_correo_reporte_creado([
+        'folio'            => $folio,
+        'tipo'             => $tipo,
+        'tipo_nombre'      => $tipoNombre,
+        'fecha_hecho'      => $hecho->format('Y-m-d H:i:s'),
+        'modalidad'        => $modalidad,
+        'correo_contacto'  => $correoContacto,
+        'evidencias_count' => count($evidenciasGuardadas),
+    ]);
+
+    responder([
+        'registrado'           => true,
+        'folio'                => $folio,
+        'estado'               => 'pendiente',
+        'modalidad'            => $modalidad,
+        'evidencias_guardadas' => count($evidenciasGuardadas),
+        'correo_notificado'    => (bool)$resCorreo['enviado'],
+        'correo_estado'        => $resCorreo['estado'],
+        'aviso'                => AVISO,
+    ], 201);
 }
 
 // Los filtros espaciales usan la ubicación aproximada para no revelar la exacta
@@ -127,7 +245,8 @@ function listar_reportes(bool $porRadio): never {
     $s->execute($args);
     $total = (int)$s->fetchColumn();
 
-    $s = db()->prepare("SELECT r.folio, r.tipo, r.fecha_hecho, r.estado, t.publicacion,
+    $s = db()->prepare("SELECT r.folio, r.tipo, t.nombre AS tipo_nombre, r.fecha_hecho, r.estado,
+        t.publicacion, r.descripcion,
         ST_Y(r.ubicacion_publica) AS lat, ST_X(r.ubicacion_publica) AS lon
         $base ORDER BY {$ordenes[$orden]} LIMIT $tam OFFSET $salto");
     $s->execute($args);
@@ -135,7 +254,8 @@ function listar_reportes(bool $porRadio): never {
         $ver = in_array($f['publicacion'], ['punto', 'aproximado'], true);
         $f['lat'] = $ver ? round((float)$f['lat'], 3) : null;
         $f['lon'] = $ver ? round((float)$f['lon'], 3) : null;
-        unset($f['publicacion']);
+        $f['resumen'] = redactar_resumen_publico((string)$f['tipo_nombre'], $f['descripcion'] ?? null);
+        unset($f['publicacion'], $f['descripcion']);
         return $f;
     }, $s->fetchAll());
 

@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = "Continue"
 . (Join-Path $PSScriptRoot "common.ps1")
 
-Write-Banner "VigíaSLP — Apagado Seguro del Sistema" "Deteniendo Bot de Telegram, Apache y MySQL"
+Write-Banner "VigíaSLP - Apagado Seguro del Sistema" "Deteniendo Bot de Telegram, Apache y MySQL"
 
 Write-Step 1 3 "Deteniendo Bot Unificado de Telegram (E06 + E07)..."
 $stopped = Stop-VigiaslpBotProcesses

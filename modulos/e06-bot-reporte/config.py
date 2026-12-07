@@ -85,6 +85,9 @@ E01_TIMEOUT_SEGUNDOS: float = float(
 
 # Parámetros del módulo integrado de Alertas por Zona (E07)
 RADIOS_ALERTA_PERMITIDOS: tuple[int, ...] = (250, 500, 1000)
+ALERTAS_POLL_INTERVAL_SEGUNDOS: int = max(
+    5, int(os.environ.get("ALERTAS_POLL_INTERVAL_SEGUNDOS", "15").strip())
+)
 AVISO_LEGAL_INFORMATIVO: str = (
     "⚠️ _Nota: Esta información proviene de reportes ciudadanos colaborativos y no "
     "constituye cifras oficiales. Este bot no sustituye al 911 ni al 089._"

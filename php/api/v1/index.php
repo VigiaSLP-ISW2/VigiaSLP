@@ -1,6 +1,8 @@
 <?php
 require __DIR__ . '/../../src/helpers.php';
 require __DIR__ . '/../../src/seguridad.php';
+require __DIR__ . '/../../src/correo.php';
+require __DIR__ . '/../../src/evidencias.php';
 require __DIR__ . '/../../src/catalogo.php';
 require __DIR__ . '/../../src/reportes.php';
 require __DIR__ . '/../../src/moderacion.php';
@@ -47,6 +49,9 @@ try {
     if ($metodo === 'GET' && preg_match('#^/reportes/([^/]+)/estado$#', $ruta, $c)) estado_publico($c[1]);
     if ($metodo === 'GET' && $ruta === '/moderacion/reportes') cola_moderacion();
     if ($metodo === 'GET' && $ruta === '/moderacion/auditoria') consultar_auditoria();
+    if ($metodo === 'GET' && preg_match('#^/moderacion/reportes/([^/]+)/evidencias/(\d+)$#', $ruta, $c)) {
+        servir_evidencia_moderacion($c[1], (int)$c[2]);
+    }
     if (preg_match('#^/moderacion/reportes/([^/]+)(/estado|/duplicados)?$#', $ruta, $c)) {
         $sub = $c[2] ?? '';
         if ($metodo === 'GET' && $sub === '')            detalle_moderacion($c[1]);

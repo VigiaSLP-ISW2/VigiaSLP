@@ -468,6 +468,11 @@ def construir_conversation_handler(
             await query.edit_message_text("🛑 Reporte cancelado. Ningún dato fue guardado.")
             return ConversationHandler.END
 
+        # Evitar doble inserción ante doble clic rápido sobre el botón de envío en Telegram
+        if context.user_data.get("_enviando_reporte") or "descripcion" not in context.user_data:
+            return ConversationHandler.END
+        context.user_data["_enviando_reporte"] = True
+
         user_id = update.effective_user.id if update.effective_user else 0
         user_hash = hash_user(user_id)
         descripcion = context.user_data["descripcion"]
@@ -497,10 +502,12 @@ def construir_conversation_handler(
         context.user_data.clear()
 
         linea_e01 = ""
+        sincronizado_en_e01 = False
         if cliente_e01.habilitado:
             res_e01 = cliente_e01.enviar_reporte(registro)
             if res_e01.get("conectado"):
                 if res_e01.get("registrado") and res_e01.get("folio"):
+                    sincronizado_en_e01 = True
                     actualizado = db_manager.marcar_sincronizado(
                         registro["folio"], folio_e01=res_e01["folio"]
                     )
@@ -541,8 +548,10 @@ def construir_conversation_handler(
         chat_id_reportante = (
             str(raw_chat_id) if isinstance(raw_chat_id, (int, str)) else None
         )
+        # En modo autónomo sin E01, despachar alerta local directa; con E01 activo,
+        # el monitor automático E07 notificará en cuanto moderación E08 valide el reporte.
         bot = getattr(context, "bot", None)
-        if bot is not None:
+        if bot is not None and not sincronizado_en_e01:
             await notificar_suscriptores_zona(
                 bot,
                 db_manager,

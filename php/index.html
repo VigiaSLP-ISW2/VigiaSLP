@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VigíaSLP — Plataforma de Inteligencia Ciudadana</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c10'/%3E%3Cpath d='M16 6l8 3.5v6c0 4.8-3.3 8.5-8 10.2-4.7-1.7-8-5.4-8-10.2v-6L16 6z' fill='none' stroke='%23f8fafc' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="portal/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="portal/vendor/e03-mapa/mapa-e03.css">
   <link rel="stylesheet" href="portal/styles.css">
 </head>
 <body>
@@ -29,6 +31,7 @@
 
       <nav class="nav-principal" aria-label="Navegación principal">
         <button type="button" class="nav-btn activo" data-vista="inicio">Inicio</button>
+        <button type="button" class="nav-btn" data-vista="mapa">Mapa Interactivo</button>
         <button type="button" class="nav-btn" data-vista="reportar">Reportar</button>
         <button type="button" class="nav-btn" data-vista="consultar">Consultar Folio</button>
         <button type="button" class="nav-btn" data-vista="tablero">Tablero Analítico</button>
@@ -55,14 +58,18 @@
           </span>
           <h1 id="titulo-inicio">Mapeo delictivo y análisis territorial para San Luis Potosí</h1>
           <p>
-            Registra incidentes de forma anónima, consulta el ciclo de moderación de cada folio,
-            analiza la incidencia por colonia en el <strong>Tablero Analítico (E04)</strong> con cartografía
-            real (E05) o conecta directamente con el <strong>Bot Unificado de Telegram (E06 + E07)</strong>.
+            Explora el <strong>Mapa Interactivo (E03)</strong>, registra incidentes de forma anónima,
+            consulta el ciclo de moderación por folio, analiza tendencias en el <strong>Tablero Analítico (E04)</strong>
+            con cartografía real (E05) o conecta con el <strong>Bot Unificado de Telegram (E06 + E07)</strong>.
           </p>
           <div class="hero-acciones">
             <button type="button" class="btn btn-primario" data-vista="reportar">
               <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
               Registrar reporte
+            </button>
+            <button type="button" class="btn btn-secundario" data-vista="mapa">
+              <svg class="ico" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+              Mapa Interactivo E03
             </button>
             <button type="button" class="btn btn-secundario" data-vista="tablero">
               <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
@@ -118,11 +125,23 @@
         <article class="modulo-card">
           <div>
             <div class="modulo-kicker">
+              <svg class="ico" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+              Módulo E03 · Cartografía Interactiva
+            </div>
+            <h2>Mapa Ciudadano SLP</h2>
+            <p>Visualiza incidentes validados (~110 m), grupos espaciales, mapa de densidad y coropletas por colonia (E04 + E05).</p>
+          </div>
+          <div><button type="button" class="btn btn-outline btn-sm" data-vista="mapa">Explorar mapa</button></div>
+        </article>
+
+        <article class="modulo-card">
+          <div>
+            <div class="modulo-kicker">
               <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               Módulo E02 · Captura Ciudadana
             </div>
             <h2>Asistente de Reporte en Cuatro Pasos</h2>
-            <p>Validación territorial en tiempo real, geocodificación inversa con polígonos reales de SLP y protocolo ético confidencial VFS.</p>
+            <p>Selección directa de pin sobre el mapa, geocodificación inversa con polígonos reales de SLP y protocolo confidencial VFS.</p>
           </div>
           <div><button type="button" class="btn btn-outline btn-sm" data-vista="reportar">Abrir asistente</button></div>
         </article>
@@ -134,7 +153,7 @@
               Módulos E02 + E08 · Trazabilidad
             </div>
             <h2>Seguimiento de Estado por Folio</h2>
-            <p>Consulta el estatus de moderación en tiempo real para folios <code>VS-…</code>, <code>VSLP-TG-…</code> y <code>E08-DEMO-…</code>.</p>
+            <p>Consulta el estatus de moderación en tiempo real para folios <code>VS-…</code> y <code>VSLP-TG-…</code>.</p>
           </div>
           <div><button type="button" class="btn btn-outline btn-sm" data-vista="consultar">Consultar folio</button></div>
         </article>
@@ -154,6 +173,18 @@
         <article class="modulo-card">
           <div>
             <div class="modulo-kicker">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Módulo E08 · Revisión y Auditoría
+            </div>
+            <h2>Consola de Moderación JWT</h2>
+            <p>Cola operativa de validación, detector de duplicados cercanos (&lt;100 m y &lt;2 h) y bitácora inmutable por moderador.</p>
+          </div>
+          <div><button type="button" class="btn btn-outline btn-sm" data-vista="moderacion">Abrir consola</button></div>
+        </article>
+
+        <article class="modulo-card">
+          <div>
+            <div class="modulo-kicker">
               <svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
               Módulos E06 + E07 · Asistencia y Alertas
             </div>
@@ -163,6 +194,64 @@
           <div><button type="button" class="btn btn-outline btn-sm" id="btn-abrir-chatbot-card">Abrir asistente</button></div>
         </article>
       </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VISTA 2: MAPA INTERACTIVO CIUDADANO (E03 + E04 + E05) -->
+    <!-- ===================================================== -->
+    <section id="vista-mapa" class="vista" hidden aria-labelledby="titulo-mapa">
+      <div class="seccion-header">
+        <div>
+          <span class="seccion-kicker">Módulo E03 · Cartografía E05 + Agregados E04</span>
+          <h1 id="titulo-mapa">Mapa interactivo de incidencia ciudadana</h1>
+          <p class="subtitulo">
+            Visualización de reportes validados (~110 m), densidad territorial, límite municipal 24028 y coropleta de 647 colonias SLP.
+          </p>
+        </div>
+        <div class="tablero-controles">
+          <button type="button" class="btn btn-primario btn-sm" id="btn-mapa-centrar">Centrar en SLP</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-mapa-estilo" data-estilo="oscuro">Mapa base: Oscuro</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-mapa-recargar">Actualizar capa</button>
+        </div>
+      </div>
+
+      <form id="form-filtros-mapa" class="card mapa-filtros-bar">
+        <label class="campo">
+          Tipo de incidente
+          <select id="mapa-filtro-tipo">
+            <option value="">Todos los publicables</option>
+          </select>
+        </label>
+        <label class="campo">
+          Desde
+          <input type="date" id="mapa-filtro-desde">
+        </label>
+        <label class="campo">
+          Hasta
+          <input type="date" id="mapa-filtro-hasta">
+        </label>
+        <div class="mapa-filtros-acciones">
+          <button type="submit" class="btn btn-primario btn-sm">Aplicar filtros</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-mapa-limpiar">Todo el periodo</button>
+        </div>
+      </form>
+
+      <div class="mapa-kpi-strip" aria-label="Indicadores en vivo del mapa">
+        <div class="mapa-kpi-item"><span>Reportes visibles</span><strong id="mapa-kpi-reportes">—</strong></div>
+        <div class="mapa-kpi-item"><span>Colonias con &ge; 3</span><strong id="mapa-kpi-colonias">—</strong></div>
+        <div class="mapa-kpi-item"><span>Cartografía E05</span><strong>647 pol. · Mun. 24028</strong></div>
+        <div class="mapa-kpi-item"><span>Área visible (bbox)</span><strong id="mapa-kpi-bbox">—</strong></div>
+      </div>
+
+      <div id="mapa-alerta" class="alerta alerta-error" hidden role="alert"></div>
+
+      <div class="card mapa-marco">
+        <div id="mapa-e03-principal" class="mapa-canvas mapa-tema-oscuro" role="region" aria-label="Mapa interactivo de incidencia delictiva en San Luis Potosí"></div>
+      </div>
+
+      <p class="nota-pie">
+        Polígonos RMGIR/INEGI (E05) · Solo reportes en estado Validado (E08) con ubicación aproximada · VFS nunca se registra y FRA no expone coordenadas; colonias con menos de 3 reportes se omiten del sombreado.
+      </p>
     </section>
 
     <!-- ===================================================== -->
@@ -218,45 +307,54 @@
       <!-- Paso 2 -->
       <div class="card wizard-panel" id="panel-paso-2" hidden>
         <h2 style="margin:0 0 4px;font-size:16px;">Paso 2 · Ubicación en San Luis Potosí capital</h2>
-        <p class="ayuda-texto" style="margin:0 0 14px;">Comparte tu ubicación GPS, elige una zona de referencia o ajusta las coordenadas dentro del cuadrante municipal.</p>
+        <p class="ayuda-texto" style="margin:0 0 14px;">Haz clic en el mapa (E03) o arrastra el marcador, comparte tu ubicación GPS o ajusta las coordenadas dentro del cuadrante municipal.</p>
 
-        <div class="ubic-controles">
-          <button type="button" class="btn btn-secundario btn-sm" id="btn-gps-web">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            Usar ubicación actual (GPS)
-          </button>
-          <label class="campo-inline">
-            Zona de referencia:
-            <select id="sel-colonia-rapida">
-              <option value="">Seleccionar zona de SLP</option>
-              <option value="22.1515,-100.9763">Centro Histórico</option>
-              <option value="22.1500,-100.9900">Tequisquiapan</option>
-              <option value="22.1425,-101.0185">Lomas 1a Sección</option>
-              <option value="22.1560,-101.0070">Morales</option>
-              <option value="22.1380,-100.9850">Himno Nacional</option>
-              <option value="22.1780,-100.9820">Industrial Aviación</option>
-              <option value="22.1470,-100.9970">Del Valle</option>
-              <option value="22.1350,-101.0030">Tangamanga / Parque</option>
-              <option value="22.1260,-100.9610">Jardines del Estadio</option>
-              <option value="22.1640,-100.9580">El Paseo / Oriente</option>
-            </select>
-          </label>
-        </div>
+        <div class="mapa-selector-grid">
+          <div class="mapa-selector-wrap">
+            <div id="mapa-e02-selector" class="mapa-selector-canvas mapa-tema-oscuro" role="region" aria-label="Selector interactivo de ubicación en San Luis Potosí"></div>
+            <small class="ayuda-texto" style="margin:8px 0 0;display:block;">Haz clic sobre el mapa o arrastra el pin para actualizar la colonia y coordenadas automáticamente.</small>
+          </div>
 
-        <div class="form-grid-2">
-          <label class="campo">
-            Latitud (22.00 a 22.30)
-            <input type="number" id="inp-lat" step="0.000001" value="22.151500" required>
-          </label>
-          <label class="campo">
-            Longitud (-101.15 a -100.80)
-            <input type="number" id="inp-lon" step="0.000001" value="-100.976300" required>
-          </label>
-        </div>
+          <div class="mapa-selector-panel">
+            <div class="ubic-controles">
+              <button type="button" class="btn btn-secundario btn-sm" id="btn-gps-web">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                Usar ubicación actual (GPS)
+              </button>
+              <label class="campo">
+                Zona de referencia
+                <select id="sel-colonia-rapida">
+                  <option value="">Seleccionar zona de SLP</option>
+                  <option value="22.1515,-100.9763">Centro Histórico</option>
+                  <option value="22.1500,-100.9900">Tequisquiapan</option>
+                  <option value="22.1425,-101.0185">Lomas 1a Sección</option>
+                  <option value="22.1560,-101.0070">Morales</option>
+                  <option value="22.1380,-100.9850">Himno Nacional</option>
+                  <option value="22.1780,-100.9820">Industrial Aviación</option>
+                  <option value="22.1470,-100.9970">Del Valle</option>
+                  <option value="22.1350,-101.0030">Tangamanga / Parque</option>
+                  <option value="22.1260,-100.9610">Jardines del Estadio</option>
+                  <option value="22.1640,-100.9580">El Paseo / Oriente</option>
+                </select>
+              </label>
+            </div>
 
-        <div id="geo-inversa-box" class="geo-box">
-          <span><strong>Geocodificación territorial (E05):</strong> <span id="geo-inversa-texto">Validando punto…</span></span>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-verificar-geo">Verificar punto</button>
+            <div class="form-grid-2">
+              <label class="campo">
+                Latitud (22.00 a 22.30)
+                <input type="number" id="inp-lat" step="0.000001" value="22.151500" required>
+              </label>
+              <label class="campo">
+                Longitud (-101.15 a -100.80)
+                <input type="number" id="inp-lon" step="0.000001" value="-100.976300" required>
+              </label>
+            </div>
+
+            <div id="geo-inversa-box" class="geo-box">
+              <span><strong>Geocodificación territorial (E05):</strong> <span id="geo-inversa-texto">Validando punto…</span></span>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-verificar-geo">Verificar punto</button>
+            </div>
+          </div>
         </div>
 
         <div class="wizard-nav">
@@ -296,8 +394,9 @@
         <label class="campo">
           Evidencia fotográfica opcional (RF-02.5: máximo 2 imágenes JPG/PNG de hasta 5 MB)
           <input type="file" id="inp-evidencia" accept="image/jpeg,image/png" multiple>
-          <small class="ayuda-inline">Aviso de privacidad: ni las imágenes ni metadatos EXIF se publican en la capa pública.</small>
+          <small class="ayuda-inline">Aviso de privacidad: ni las imágenes ni metadatos EXIF se publican en la capa pública; solo son visibles en la consola autenticada de moderación (E08).</small>
         </label>
+        <div id="evidencia-preview" class="evidencia-preview" hidden></div>
 
         <div class="wizard-nav">
           <button type="button" class="btn btn-outline" id="btn-p3-ant">Anterior</button>
@@ -330,6 +429,7 @@
           <strong id="folio-resultado">VS-0000000000</strong>
           <button type="button" class="btn btn-outline btn-sm" id="btn-copiar-folio">Copiar folio</button>
         </div>
+        <p id="exito-aviso-extra" class="ayuda-texto" style="margin:12px 0 0;" hidden></p>
         <div class="hero-acciones">
           <button type="button" class="btn btn-primario" id="btn-ir-consultar-folio">Consultar estado</button>
           <button type="button" class="btn btn-outline" id="btn-nuevo-reporte-despues">Registrar otro reporte</button>
@@ -351,9 +451,8 @@
 
       <div class="card">
         <form id="form-consultar-folio" class="consulta-form">
-          <input type="text" id="inp-folio-consulta" placeholder="Ejemplo: VS-88C21C99A9 o E08-DEMO-001" required maxlength="20">
+          <input type="text" id="inp-folio-consulta" placeholder="Ejemplo: VS-88C21C99A9 o VSLP-TG-0001" required maxlength="20">
           <button type="submit" class="btn btn-primario">Consultar estado</button>
-          <button type="button" class="btn btn-outline" id="btn-demo-folio">Probar E08-DEMO-001</button>
         </form>
         <div id="consulta-error" class="alerta alerta-error" hidden></div>
         <div id="consulta-resultado" class="consulta-card" hidden>
@@ -387,9 +486,7 @@
           </p>
         </div>
         <div class="tablero-controles">
-          <button type="button" class="btn btn-primario btn-sm" id="btn-tablero-vivo">Datos en vivo</button>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-tablero-demo">Datos demo</button>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-tablero-recargar">Recargar</button>
+          <button type="button" class="btn btn-primario btn-sm" id="btn-tablero-recargar">Recargar</button>
           <a class="btn btn-outline btn-sm" href="tablero/tablero.html" target="_blank" rel="noopener noreferrer">Pantalla completa ↗</a>
         </div>
       </div>
@@ -487,9 +584,9 @@
           <div class="mod-sesion-info">
             <span class="badge-estado validado"><span class="dot-estado ok"></span> Sesión activa</span>
             <strong class="mono" id="mod-sesion-etiqueta">—</strong>
+            <span class="mod-live-pill" id="mod-live-status">Sincronización en vivo</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm" id="mod-btn-refrescar">Actualizar todo</button>
             <button type="button" class="btn btn-peligro btn-sm" id="mod-btn-salir">Cerrar sesión</button>
           </div>
         </div>
@@ -518,6 +615,15 @@
                 Tipo de delito
                 <select id="mod-filtro-tipo">
                   <option value="">Todos</option>
+                </select>
+              </label>
+              <label class="campo">
+                Ordenar por
+                <select id="mod-filtro-orden">
+                  <option value="recientes" selected>Más recientes primero</option>
+                  <option value="pendientes">Pendientes prioritarios</option>
+                  <option value="fecha_hecho">Fecha del hecho</option>
+                  <option value="antiguos">Más antiguos primero</option>
                 </select>
               </label>
               <button type="button" class="btn btn-primario btn-sm" id="mod-btn-filtrar">Aplicar filtros</button>
@@ -579,11 +685,18 @@
                 <div class="mod-meta-item"><small>Registrado en</small><strong class="mono" id="mod-det-creado">—</strong></div>
                 <div class="mod-meta-item"><small>Coordenadas exactas</small><strong class="mono" id="mod-det-coords">—</strong></div>
                 <div class="mod-meta-item"><small>Colonia / AGEB (E05)</small><strong id="mod-det-geo">—</strong></div>
+                <div class="mod-meta-item"><small>Modalidad / Correo</small><strong id="mod-det-modalidad">—</strong></div>
+                <div class="mod-meta-item"><small>Evidencias adjuntas</small><strong class="mono" id="mod-det-evidencias-cnt">0</strong></div>
               </div>
 
               <div class="mod-desc-box">
                 <small>Descripción ciudadana (uso restringido)</small>
                 <p id="mod-det-desc">—</p>
+              </div>
+
+              <div class="mod-evidencias-wrap">
+                <h3 class="mod-subtitulo">Evidencias fotográficas (uso restringido)</h3>
+                <div class="mod-evidencias-grid" id="mod-evidencias"></div>
               </div>
 
               <h3 class="mod-subtitulo">Posibles duplicados (&lt; 100 m y &lt; 2 h)</h3>
@@ -700,7 +813,7 @@
 
     <div class="chatbot-chips" aria-label="Comandos rápidos del bot">
       <button type="button" class="chip-cmd" data-cmd="/reportar">/reportar</button>
-      <button type="button" class="chip-cmd" data-cmd="/mireporte E08-DEMO-001">/mireporte</button>
+      <button type="button" class="chip-cmd" data-cmd="/mireporte">/mireporte</button>
       <button type="button" class="chip-cmd" data-cmd="/delitos">/delitos</button>
       <button type="button" class="chip-cmd" data-cmd="/novedades">/novedades</button>
       <button type="button" class="chip-cmd" data-cmd="/alertas">/alertas</button>
@@ -720,6 +833,18 @@
     </form>
   </aside>
 
+  <div id="mod-lightbox" class="mod-lightbox" hidden role="dialog" aria-modal="true" aria-label="Vista ampliada de evidencia fotográfica">
+    <div class="mod-lightbox-inner">
+      <div class="mod-lightbox-bar">
+        <span class="mono" id="mod-lightbox-titulo">Evidencia fotográfica</span>
+        <button type="button" class="btn btn-outline btn-sm" id="mod-lightbox-cerrar">Cerrar</button>
+      </div>
+      <img id="mod-lightbox-img" alt="Evidencia fotográfica ampliada">
+    </div>
+  </div>
+
+  <script src="portal/vendor/leaflet/leaflet.js"></script>
+  <script src="tablero/js/calculos.js"></script>
   <script type="module" src="portal/app.js"></script>
 </body>
 </html>

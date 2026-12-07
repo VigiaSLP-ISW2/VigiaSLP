@@ -164,6 +164,36 @@ class E01ApiClient:
             "aviso": aviso,
         }
 
+    def consultar_reportes_colonia(
+        self,
+        colonia_id: int,
+        por_pagina: int = 100,
+    ) -> dict[str, Any] | None:
+        """Consulta GET /api/v1/reportes?colonia=<id> sobre polígonos reales E05 (consumido por E07)."""
+        if not self.habilitado:
+            return None
+        qs = urllib.parse.urlencode(
+            {
+                "colonia": int(colonia_id),
+                "por_pagina": int(por_pagina),
+            }
+        )
+        data = self._get_json(f"/reportes?{qs}")
+        if not data:
+            return None
+        datos = data.get("datos", data.get("reportes", []))
+        if not isinstance(datos, list):
+            datos = []
+        meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+        total = int(meta.get("total", data.get("total", len(datos))))
+        aviso = str(meta.get("aviso", AVISO_OFICIAL_E01))
+        return {
+            "conectado": True,
+            "datos": datos,
+            "total": total,
+            "aviso": aviso,
+        }
+
     def geocodificacion_inversa(self, lat: float, lon: float) -> dict[str, Any] | None:
         """Consulta GET /api/v1/geo/inversa?lat=...&lon=..."""
         qs = urllib.parse.urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}"})

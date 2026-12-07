@@ -25,6 +25,7 @@
       </a>
       <nav class="nav-principal" aria-label="Navegación principal">
         <a class="nav-link" href="../#inicio">Inicio</a>
+        <a class="nav-link" href="../#mapa">Mapa Interactivo</a>
         <a class="nav-link" href="../#reportar">Reportar</a>
         <a class="nav-link" href="../#consultar">Consultar Folio</a>
         <a class="nav-link" href="../#tablero">Tablero Analítico</a>
@@ -65,9 +66,9 @@
         <div class="mod-sesion-info">
           <span class="badge-estado validado"><span class="dot-estado ok"></span> Sesión activa</span>
           <strong class="mono" id="mod-sesion-etiqueta">—</strong>
+          <span class="mod-live-pill" id="mod-live-status">Sincronización en vivo</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline btn-sm" id="mod-btn-refrescar">Actualizar todo</button>
           <button type="button" class="btn btn-peligro btn-sm" id="mod-btn-salir">Cerrar sesión</button>
         </div>
       </div>
@@ -94,6 +95,15 @@
             <label class="campo">
               Tipo de delito
               <select id="mod-filtro-tipo"><option value="">Todos</option></select>
+            </label>
+            <label class="campo">
+              Ordenar por
+              <select id="mod-filtro-orden">
+                <option value="recientes" selected>Más recientes primero</option>
+                <option value="pendientes">Pendientes prioritarios</option>
+                <option value="fecha_hecho">Fecha del hecho</option>
+                <option value="antiguos">Más antiguos primero</option>
+              </select>
             </label>
             <button type="button" class="btn btn-primario btn-sm" id="mod-btn-filtrar">Aplicar filtros</button>
           </div>
@@ -140,10 +150,16 @@
               <div class="mod-meta-item"><small>Registrado en</small><strong class="mono" id="mod-det-creado">—</strong></div>
               <div class="mod-meta-item"><small>Coordenadas exactas</small><strong class="mono" id="mod-det-coords">—</strong></div>
               <div class="mod-meta-item"><small>Colonia / AGEB (E05)</small><strong id="mod-det-geo">—</strong></div>
+              <div class="mod-meta-item"><small>Modalidad / Correo</small><strong id="mod-det-modalidad">—</strong></div>
+              <div class="mod-meta-item"><small>Evidencias adjuntas</small><strong class="mono" id="mod-det-evidencias-cnt">0</strong></div>
             </div>
             <div class="mod-desc-box">
               <small>Descripción ciudadana (uso restringido)</small>
               <p id="mod-det-desc">—</p>
+            </div>
+            <div class="mod-evidencias-wrap">
+              <h3 class="mod-subtitulo">Evidencias fotográficas (uso restringido)</h3>
+              <div class="mod-evidencias-grid" id="mod-evidencias"></div>
             </div>
             <h3 class="mod-subtitulo">Posibles duplicados (&lt; 100 m y &lt; 2 h)</h3>
             <ul class="mod-dups-lista" id="mod-duplicados"></ul>
@@ -190,6 +206,16 @@
       </div>
     </div>
   </main>
+
+  <div id="mod-lightbox" class="mod-lightbox" hidden role="dialog" aria-modal="true" aria-label="Vista ampliada de evidencia fotográfica">
+    <div class="mod-lightbox-inner">
+      <div class="mod-lightbox-bar">
+        <span class="mono" id="mod-lightbox-titulo">Evidencia fotográfica</span>
+        <button type="button" class="btn btn-outline btn-sm" id="mod-lightbox-cerrar">Cerrar</button>
+      </div>
+      <img id="mod-lightbox-img" alt="Evidencia fotográfica ampliada">
+    </div>
+  </div>
 
   <script type="module">
     import { iniciarConsolaModeracion } from '../portal/moderacion.js';

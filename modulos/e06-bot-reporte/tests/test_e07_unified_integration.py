@@ -17,6 +17,7 @@ from telegram.ext import CommandHandler, ConversationHandler
 from database.api_adapter import E01ApiClient
 from database.db_manager import DatabaseManager
 from handlers.alerts_flow import (
+    ALERTA_CONFIRMANDO_MOD_RADIO,
     ALERTA_ESPERANDO_RADIO,
     ALERTA_ESPERANDO_UBICACION,
     ALERTA_SELECCIONANDO_COLONIA,
@@ -25,6 +26,8 @@ from handlers.alerts_flow import (
     obtener_handler_delitos,
     obtener_handler_mis_alertas,
     obtener_handler_novedades,
+    obtener_handlers_editar_perimetro,
+    revisar_nuevos_reportes_suscripciones,
 )
 from handlers.report_flow import (
     CONFIRMANDO_CATEGORIA,
@@ -453,3 +456,469 @@ def test_lanzador_delegado_e07_apunta_al_bot_unificado(tmp_path: Path) -> None:
     assert len(mod_db.listar_suscripciones("505")) == 1
     assert mod_db.eliminar_suscripcion(sub_id, "505") is True
     assert mod_db.listar_suscripciones("505") == []
+
+
+def test_monitor_automatico_e07_notifica_nuevos_validados_y_evita_spam_historico(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Verifica baseline sin spam histórico, push al validarse un nuevo reporte, deduplicación y filtro VFS."""
+    reportes_api: list[dict] = [
+        {
+            "folio": "VS-HIST000001",
+            "tipo": "RTR",
+            "fecha_hecho": "2026-11-20 12:00:00",
+            "estado": "validado",
+            "lat": 22.152,
+            "lon": -100.976,
+        }
+    ]
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 5.0):
+        parsed = urlparse(req.full_url)
+        if parsed.path == "/api/v1/geo/inversa":
+            return _FakeHttpResponse(200, {"colonia": None, "ageb": None})
+        if parsed.path == "/api/v1/reportes/radio":
+            return _FakeHttpResponse(
+                200,
+                {
+                    "datos": list(reportes_api),
+                    "meta": {"pagina": 1, "por_pagina": 100, "total": len(reportes_api)},
+                },
+            )
+        raise AssertionError(f"Ruta inesperada: {req.full_url}")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "monitor_e07.db"))
+        db.inicializar_bd()
+        # Dos zonas superpuestas del mismo chat -> solo debe recibir 1 mensaje por folio nuevo
+        db.crear_suscripcion("777", 22.1515, -100.9763, 500, colonia="Centro Histórico")
+        db.crear_suscripcion("777", 22.1518, -100.9760, 1000, colonia="Centro Ampliado")
+
+        bot_mock = MagicMock()
+        bot_mock.send_message = AsyncMock()
+        client = E01ApiClient("http://localhost:8000")
+
+        # 1. Primera pasada: inicializa baseline sin mandar el histórico VS-HIST000001
+        enviadas_1 = await revisar_nuevos_reportes_suscripciones(bot_mock, db, client)
+        assert enviadas_1 == 0
+        assert bot_mock.send_message.await_count == 0
+
+        # 2. Llegan un reporte nuevo validado desde Portal Web (RVE) y uno VFS (que nunca debe enviarse)
+        reportes_api.insert(
+            0,
+            {
+                "folio": "VS-WEBNEW0001",
+                "tipo": "RVE",
+                "fecha_hecho": "2026-12-06 18:15:00",
+                "estado": "validado",
+                "lat": 22.152,
+                "lon": -100.976,
+            },
+        )
+        reportes_api.insert(
+            0,
+            {
+                "folio": "VS-VFSNO00001",
+                "tipo": "VFS",
+                "fecha_hecho": "2026-12-06 18:20:00",
+                "estado": "validado",
+                "lat": 22.152,
+                "lon": -100.976,
+            },
+        )
+
+        enviadas_2 = await revisar_nuevos_reportes_suscripciones(bot_mock, db, client)
+        assert enviadas_2 == 1
+        assert bot_mock.send_message.await_count == 1
+        kwargs = bot_mock.send_message.await_args.kwargs
+        assert kwargs["chat_id"] == 777
+        assert "VS-WEBNEW0001" in kwargs["text"]
+        assert "Robo de vehículo" in kwargs["text"]
+        assert "VFS" not in kwargs["text"]
+
+        # 3. Siguiente pasada sin cambios -> 0 alertas duplicadas
+        bot_mock.send_message.reset_mock()
+        enviadas_3 = await revisar_nuevos_reportes_suscripciones(bot_mock, db, client)
+        assert enviadas_3 == 0
+        assert bot_mock.send_message.await_count == 0
+
+    asyncio.run(ejecutar())
+
+
+def test_suscripcion_nueva_inicializa_baseline_y_notifica_al_validar(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Al suscribirse con /alertas y E01 online, el baseline queda listo para el próximo validado."""
+    reportes_api: list[dict] = [
+        {
+            "folio": "VS-PREV000001",
+            "tipo": "DAN",
+            "fecha_hecho": "2026-12-01 10:00:00",
+            "estado": "validado",
+            "lat": 22.152,
+            "lon": -100.976,
+        }
+    ]
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 5.0):
+        parsed = urlparse(req.full_url)
+        if parsed.path == "/api/v1/geo/inversa":
+            return _FakeHttpResponse(200, {"colonia": {"id": 73, "nombre": "CENTRO"}, "ageb": None})
+        return _FakeHttpResponse(
+            200,
+            {"datos": list(reportes_api), "meta": {"pagina": 1, "por_pagina": 100, "total": len(reportes_api)}},
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "sub_baseline.db"))
+        db.inicializar_bd()
+        client = E01ApiClient("http://localhost:8000")
+        conv = construir_conversation_handler_alertas(db, api_client=client)
+        bot_mock = MagicMock()
+        bot_mock.send_message = AsyncMock()
+        ctx = _crear_ctx(bot=bot_mock)
+
+        await conv.entry_points[0].callback(_upd_msg("/alertas", chat_id=888), ctx)
+        await conv.states[ALERTA_ESPERANDO_UBICACION][1].callback(_upd_cb("alerta_ubic_manual", chat_id=888), ctx)
+        await conv.states[ALERTA_SELECCIONANDO_COLONIA][1].callback(_upd_cb("alerta_col_col_01", chat_id=888), ctx)
+        await conv.states[ALERTA_ESPERANDO_RADIO][0].callback(_upd_cb("alerta_radio_500", chat_id=888), ctx)
+
+        subs = db.listar_todas_suscripciones()
+        assert len(subs) == 1 and subs[0]["baseline_inicializado"] == 1
+        assert "VS-PREV000001" in db.obtener_folios_notificados(subs[0]["id"])
+
+        # Llega un reporte nuevo validado en la zona -> primera corrida del monitor ya notifica!
+        reportes_api.insert(
+            0,
+            {
+                "folio": "VS-NEWVAL0009",
+                "tipo": "RCH",
+                "fecha_hecho": "2026-12-06 19:00:00",
+                "estado": "validado",
+                "lat": 22.152,
+                "lon": -100.976,
+            },
+        )
+        enviadas = await revisar_nuevos_reportes_suscripciones(bot_mock, db, client)
+        assert enviadas == 1
+        assert "VS-NEWVAL0009" in bot_mock.send_message.await_args.kwargs["text"]
+
+    asyncio.run(ejecutar())
+
+
+def test_monitor_automatico_notifica_reporte_en_misma_colonia_fuera_de_radio(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Al suscribirse a una colonia, un reporte validado en ese polígono E05 notifica aunque supere los 250 m."""
+    reportes_colonia: list[dict] = [
+        {
+            "folio": "VS-COLHIST01",
+            "tipo": "RTR",
+            "fecha_hecho": "2026-11-25 09:00:00",
+            "estado": "validado",
+            "lat": 22.164,
+            "lon": -100.985,
+        }
+    ]
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 5.0):
+        parsed = urlparse(req.full_url)
+        qs = parse_qs(parsed.query)
+        if parsed.path == "/api/v1/geo/inversa":
+            return _FakeHttpResponse(200, {"colonia": {"id": 534, "nombre": "SANTIAGO"}, "ageb": None})
+        if parsed.path == "/api/v1/reportes/radio":
+            # Radio 250 m vacío: el incidente ocurrió a 450 m pero dentro de la misma colonia 534
+            return _FakeHttpResponse(200, {"datos": [], "meta": {"pagina": 1, "por_pagina": 100, "total": 0}})
+        if parsed.path == "/api/v1/reportes":
+            assert qs["colonia"] == ["534"]
+            return _FakeHttpResponse(
+                200,
+                {
+                    "datos": list(reportes_colonia),
+                    "meta": {"pagina": 1, "por_pagina": 100, "total": len(reportes_colonia)},
+                },
+            )
+        raise AssertionError(f"Ruta inesperada: {req.full_url}")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "colonia_e05.db"))
+        db.inicializar_bd()
+        client = E01ApiClient("http://localhost:8000")
+        conv = construir_conversation_handler_alertas(db, api_client=client)
+        bot_mock = MagicMock()
+        bot_mock.send_message = AsyncMock()
+        ctx = _crear_ctx(bot=bot_mock)
+
+        # Usuario se suscribe a una colonia con radio mínimo (250 m)
+        await conv.entry_points[0].callback(_upd_msg("/alertas", chat_id=909), ctx)
+        await conv.states[ALERTA_ESPERANDO_UBICACION][1].callback(_upd_cb("alerta_ubic_manual", chat_id=909), ctx)
+        await conv.states[ALERTA_SELECCIONANDO_COLONIA][1].callback(_upd_cb("alerta_col_col_01", chat_id=909), ctx)
+        await conv.states[ALERTA_ESPERANDO_RADIO][0].callback(_upd_cb("alerta_radio_250", chat_id=909), ctx)
+
+        subs = db.listar_todas_suscripciones()
+        assert len(subs) == 1
+        assert subs[0]["colonia_id_e05"] == 534
+        assert subs[0]["baseline_inicializado"] == 1
+        assert "VS-COLHIST01" in db.obtener_folios_notificados(subs[0]["id"])
+
+        # Se valida un nuevo reporte dentro del polígono 534 fuera de los 250 m
+        reportes_colonia.insert(
+            0,
+            {
+                "folio": "VS-COLNEW534",
+                "tipo": "FRA",
+                "fecha_hecho": "2026-12-06 20:10:00",
+                "estado": "validado",
+                "lat": None,
+                "lon": None,
+            },
+        )
+        enviadas = await revisar_nuevos_reportes_suscripciones(bot_mock, db, client)
+        assert enviadas == 1
+        assert bot_mock.send_message.await_count == 1
+        kwargs = bot_mock.send_message.await_args.kwargs
+        assert kwargs["chat_id"] == 909
+        assert "VS-COLNEW534" in kwargs["text"]
+        assert "FRA" in kwargs["text"]
+
+        # Sin duplicados en la siguiente corrida
+        bot_mock.send_message.reset_mock()
+        assert await revisar_nuevos_reportes_suscripciones(bot_mock, db, client) == 0
+
+    asyncio.run(ejecutar())
+
+
+def test_doble_clic_envio_reporte_telegram_no_duplica_insercion(tmp_path: Path) -> None:
+    """Si el usuario pulsa dos veces seguidas 'Enviar reporte', solo se inserta 1 registro."""
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "no_dup.db"))
+        db.inicializar_bd()
+        conv_rep = construir_conversation_handler(db)
+        ctx = _crear_ctx()
+
+        await conv_rep.entry_points[0].callback(_upd_msg("/reportar", user_id=4001, chat_id=4001), ctx)
+        loc = SimpleNamespace(latitude=22.1516, longitude=-100.9762)
+        await conv_rep.states[ESPERANDO_UBICACION][0].callback(
+            _upd_msg(location=loc, user_id=4001, chat_id=4001), ctx
+        )
+        await conv_rep.states[CONFIRMANDO_COLONIA][0].callback(
+            _upd_cb("col_confirmar", user_id=4001, chat_id=4001), ctx
+        )
+        await conv_rep.states[ESPERANDO_DESCRIPCION][0].callback(
+            _upd_msg("Robo de bicicleta en la plaza principal durante la tarde", user_id=4001, chat_id=4001),
+            ctx,
+        )
+        await conv_rep.states[CONFIRMANDO_CATEGORIA][0].callback(
+            _upd_cb("cat_confirmar", user_id=4001, chat_id=4001), ctx
+        )
+        await conv_rep.states[ESPERANDO_FECHA_HORA][0].callback(
+            _upd_cb("fecha_ahora", user_id=4001, chat_id=4001), ctx
+        )
+
+        # Dos pulsaciones consecutivas del botón rep_enviar sobre la misma sesión
+        await conv_rep.states[CONFIRMANDO_RESUMEN][0].callback(
+            _upd_cb("rep_enviar", user_id=4001, chat_id=4001), ctx
+        )
+        await conv_rep.states[CONFIRMANDO_RESUMEN][0].callback(
+            _upd_cb("rep_enviar", user_id=4001, chat_id=4001), ctx
+        )
+
+        with db._conectar() as conn:
+            total = conn.execute("SELECT COUNT(*) FROM reportes;").fetchone()[0]
+        assert total == 1
+
+    asyncio.run(ejecutar())
+
+
+def test_alerta_telegram_incluye_resumen_automatico_sin_pii(tmp_path: Path, monkeypatch) -> None:
+    """Las alertas automáticas E07 incluyen un resumen breve por categoría/descripción y omiten PII."""
+    reportes_api: list[dict] = []
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 5.0):
+        parsed = urlparse(req.full_url)
+        if parsed.path == "/api/v1/geo/inversa":
+            return _FakeHttpResponse(200, {"colonia": {"id": 534, "nombre": "SANTIAGO"}, "ageb": None})
+        return _FakeHttpResponse(
+            200,
+            {"datos": list(reportes_api), "meta": {"pagina": 1, "por_pagina": 100, "total": len(reportes_api)}},
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "resumen_alerta.db"))
+        db.inicializar_bd()
+        sub = db.crear_suscripcion("955", 22.1618, -100.9802, 500, colonia="Barrio de Santiago", colonia_id_e05=534)
+        db.marcar_baseline_suscripcion(sub["id"], [])
+
+        # Caso 1: E01 entrega resumen ya redactado
+        reportes_api.append(
+            {
+                "folio": "VS-RESAPI0001",
+                "tipo": "RAP",
+                "tipo_nombre": "Robo de autopartes",
+                "resumen": "Robo de autopartes: avistamiento de sospechoso vulnerando vehículo estacionado.",
+                "fecha_hecho": "2026-12-06 21:15:00",
+                "estado": "validado",
+                "lat": 22.162,
+                "lon": -100.980,
+            }
+        )
+        # Caso 2: descripción con datos sensibles y Markdown especial redactada localmente
+        reportes_api.append(
+            {
+                "folio": "VS-RESLOC0002",
+                "tipo": "RTR",
+                "tipo_nombre": "Robo a transeúnte",
+                "descripcion": "Asalto cerca de esquina_norte; contactar al 4441234567 o juan@ejemplo.mx placas UWA-123-B.",
+                "fecha_hecho": "2026-12-06 21:16:00",
+                "estado": "validado",
+                "lat": 22.162,
+                "lon": -100.980,
+            }
+        )
+
+        bot_mock = MagicMock()
+        bot_mock.send_message = AsyncMock()
+        client = E01ApiClient("http://localhost:8000")
+
+        enviadas = await revisar_nuevos_reportes_suscripciones(bot_mock, db, client)
+        assert enviadas == 2
+        textos = [c.kwargs["text"] for c in bot_mock.send_message.await_args_list]
+        assert any("• *Resumen:* Robo de autopartes: avistamiento de sospechoso vulnerando vehículo estacionado." in t for t in textos)
+        t2 = next(t for t in textos if "VS-RESLOC0002" in t)
+        assert "• *Resumen:*" in t2
+        assert "4441234567" not in t2 and "juan@ejemplo.mx" not in t2 and "UWA-123-B" not in t2
+        assert "esquina\\_norte" in t2  # Markdown escapado de forma segura
+
+    asyncio.run(ejecutar())
+
+
+def test_suscripcion_unica_por_colonia_warning_y_editar_perimetro_en_misalertas(
+    tmp_path: Path,
+) -> None:
+    """Impide duplicar colonia (muestra warning para modificar perímetro) y permite editar desde /misalertas."""
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "unicidad_alertas.db"))
+        db.inicializar_bd()
+        client_off = E01ApiClient("")
+        conv = construir_conversation_handler_alertas(db, api_client=client_off)
+        h_mis = obtener_handler_mis_alertas(db)
+        h_edit, h_setradio, h_volver = obtener_handlers_editar_perimetro(db, api_client=client_off)
+        ctx = _crear_ctx()
+
+        # 1. Primera suscripción a col_01 (Centro Histórico) con 250 m
+        await conv.entry_points[0].callback(_upd_msg("/alertas", chat_id=501), ctx)
+        await conv.states[ALERTA_ESPERANDO_UBICACION][1].callback(_upd_cb("alerta_ubic_manual", chat_id=501), ctx)
+        estado = await conv.states[ALERTA_SELECCIONANDO_COLONIA][1].callback(
+            _upd_cb("alerta_col_col_01", chat_id=501), ctx
+        )
+        assert estado == ALERTA_ESPERANDO_RADIO
+        estado = await conv.states[ALERTA_ESPERANDO_RADIO][0].callback(
+            _upd_cb("alerta_radio_250", chat_id=501), ctx
+        )
+        assert estado == ConversationHandler.END
+        assert len(db.listar_suscripciones("501")) == 1
+        assert db.listar_suscripciones("501")[0]["radio_m"] == 250
+
+        # 2. Intentar suscribirse de nuevo a la MISMA colonia -> warning y pregunta si modifica perímetro
+        await conv.entry_points[0].callback(_upd_msg("/alertas", chat_id=501), ctx)
+        await conv.states[ALERTA_ESPERANDO_UBICACION][1].callback(_upd_cb("alerta_ubic_manual", chat_id=501), ctx)
+        upd_dup = _upd_cb("alerta_col_col_01", chat_id=501)
+        estado = await conv.states[ALERTA_SELECCIONANDO_COLONIA][1].callback(upd_dup, ctx)
+        assert estado == ALERTA_CONFIRMANDO_MOD_RADIO
+        txt_warn = upd_dup.callback_query.edit_message_text.call_args[0][0]
+        assert "Ya estás suscrito a la colonia" in txt_warn
+        assert "modificar su perímetro" in txt_warn
+
+        # 2a. El usuario elige "No, conservar" -> sigue con 1 sola suscripción en 250 m
+        upd_no = _upd_cb("alerta_mod_no", chat_id=501)
+        estado = await conv.states[ALERTA_CONFIRMANDO_MOD_RADIO][0].callback(upd_no, ctx)
+        assert estado == ConversationHandler.END
+        assert len(db.listar_suscripciones("501")) == 1
+        assert db.listar_suscripciones("501")[0]["radio_m"] == 250
+
+        # 3. Intentar de nuevo por GPS en la misma colonia y responder "Sí, modificar perímetro" -> 1000 m
+        await conv.entry_points[0].callback(_upd_msg("/alertas", chat_id=501), ctx)
+        pin_centro = SimpleNamespace(latitude=22.1515, longitude=-100.9763)
+        upd_gps_dup = _upd_msg(location=pin_centro, chat_id=501)
+        estado = await conv.states[ALERTA_ESPERANDO_UBICACION][0].callback(upd_gps_dup, ctx)
+        assert estado == ALERTA_CONFIRMANDO_MOD_RADIO
+
+        upd_si = _upd_cb("alerta_mod_si", chat_id=501)
+        estado = await conv.states[ALERTA_CONFIRMANDO_MOD_RADIO][0].callback(upd_si, ctx)
+        assert estado == ALERTA_ESPERANDO_RADIO
+
+        upd_nuevo_r = _upd_cb("alerta_radio_1000", chat_id=501)
+        estado = await conv.states[ALERTA_ESPERANDO_RADIO][0].callback(upd_nuevo_r, ctx)
+        assert estado == ConversationHandler.END
+        subs = db.listar_suscripciones("501")
+        assert len(subs) == 1  # Nunca se duplicó
+        assert subs[0]["radio_m"] == 1000
+        assert "Perímetro actualizado" in upd_nuevo_r.callback_query.edit_message_text.call_args[0][0]
+
+        # 4. /misalertas incluye botón interactivo para modificar el perímetro
+        upd_mis = _upd_msg("/misalertas", chat_id=501)
+        await h_mis.callback(upd_mis, ctx)
+        markup_mis = upd_mis.message.reply_text.call_args.kwargs["reply_markup"]
+        cb_datas = [b.callback_data for fila in markup_mis.inline_keyboard for b in fila]
+        assert "misalertas_edit_1" in cb_datas
+
+        # 4a. Otro chat (999) NO puede editar la suscripción #1 del chat 501
+        upd_ajeno = _upd_cb("misalertas_setradio_1_500", user_id=999, chat_id=999)
+        await h_setradio.callback(upd_ajeno, ctx)
+        assert db.listar_suscripciones("501")[0]["radio_m"] == 1000
+
+        # 4b. Chat 501 abre editor desde /misalertas, cambia a 500 m y vuelve a la lista
+        upd_open = _upd_cb("misalertas_edit_1", chat_id=501)
+        await h_edit.callback(upd_open, ctx)
+        assert "Modificar perímetro" in upd_open.callback_query.edit_message_text.call_args[0][0]
+
+        upd_set = _upd_cb("misalertas_setradio_1_500", chat_id=501)
+        await h_setradio.callback(upd_set, ctx)
+        assert db.listar_suscripciones("501")[0]["radio_m"] == 500
+        assert "500 metros" in upd_set.callback_query.edit_message_text.call_args[0][0]
+
+        upd_back = _upd_cb("misalertas_volver", chat_id=501)
+        await h_volver.callback(upd_back, ctx)
+        assert "Perímetro: *500 m*" in upd_back.callback_query.edit_message_text.call_args[0][0]
+
+    asyncio.run(ejecutar())
+
+
+def test_deduplicacion_automatica_suscripciones_preexistentes(tmp_path: Path) -> None:
+    """Al inicializar BD, fusiona suscripciones duplicadas previas de la misma colonia conservando historial."""
+    db_file = tmp_path / "dup_legacy.db"
+    db = DatabaseManager(str(db_file))
+    db.inicializar_bd()
+    with db._conectar() as conn:
+        conn.execute(
+            "INSERT INTO suscripciones (chat_id, lat, lon, radio_m, colonia, colonia_id_e05, creada_en, baseline_inicializado) "
+            "VALUES ('148', 22.1618, -100.9802, 250, 'Barrio de Santiago', 534, '2026-12-06T20:00:00-06:00', 1);"
+        )
+        conn.execute(
+            "INSERT INTO suscripciones (chat_id, lat, lon, radio_m, colonia, colonia_id_e05, creada_en, baseline_inicializado) "
+            "VALUES ('148', 22.1618, -100.9802, 1000, 'Barrio de Santiago', 534, '2026-12-06T21:00:00-06:00', 1);"
+        )
+        conn.execute(
+            "INSERT INTO alertas_enviadas (suscripcion_id, folio, enviada_en) VALUES (1, 'VS-AAA0000001', '2026-12-06T20:01:00-06:00');"
+        )
+        conn.execute(
+            "INSERT INTO alertas_enviadas (suscripcion_id, folio, enviada_en) VALUES (2, 'VS-BBB0000002', '2026-12-06T21:01:00-06:00');"
+        )
+        conn.commit()
+
+    db.inicializar_bd()
+    subs = db.listar_suscripciones("148")
+    assert len(subs) == 1
+    assert subs[0]["radio_m"] == 1000
+    folios = db.obtener_folios_notificados(subs[0]["id"])
+    assert {"VS-AAA0000001", "VS-BBB0000002"}.issubset(folios)

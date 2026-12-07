@@ -48,11 +48,16 @@ function dar_formato(array $f): array {
     $f['lat'] = isset($f['lat']) ? (float)$f['lat'] : null;
     $f['lon'] = isset($f['lon']) ? (float)$f['lon'] : null;
     $f['estado_etiqueta'] = ESTADOS[$f['estado']] ?? $f['estado'];
+    $f['modalidad'] = $f['modalidad'] ?? 'anonimo';
+    $f['correo_enmascarado'] = enmascarar_correo($f['correo_contacto'] ?? null);
+    unset($f['correo_contacto']);
+    $f['evidencias_count'] = isset($f['evidencias_count']) ? (int)$f['evidencias_count'] : 0;
     return $f;
 }
 
 const COLUMNAS_MOD = 'r.folio, r.tipo, t.nombre AS tipo_nombre, ST_Y(r.ubicacion) AS lat, ST_X(r.ubicacion) AS lon,
-    r.fecha_hecho, r.descripcion, r.canal, r.estado, r.creado_en';
+    r.fecha_hecho, r.descripcion, r.canal, r.modalidad, r.correo_contacto, r.estado, r.creado_en,
+    (SELECT COUNT(*) FROM reporte_evidencia e WHERE e.folio = r.folio) AS evidencias_count';
 
 function buscar_reporte(string $folio): array {
     $s = db()->prepare('SELECT ' . COLUMNAS_MOD . ' FROM reporte r JOIN tipo_delito t ON t.clave = r.tipo WHERE r.folio = ?');
@@ -82,11 +87,21 @@ function cola_moderacion(): never {
     $pagina = entero('pagina', 1, 1, 100000);
     $tam    = entero('por_pagina', 20, 1, 100);
     $salto  = ($pagina - 1) * $tam;
+    $ordenes = [
+        'pendientes'  => "CASE r.estado WHEN 'pendiente' THEN 0 WHEN 'en_revision' THEN 1 ELSE 2 END ASC, r.creado_en DESC, r.id DESC",
+        'recientes'   => 'r.creado_en DESC, r.id DESC',
+        'fecha_hecho' => 'r.fecha_hecho DESC, r.id DESC',
+        'antiguos'    => 'r.creado_en ASC, r.id ASC',
+    ];
+    $orden = parametro('orden') ?? 'pendientes';
+    if (!isset($ordenes[$orden])) {
+        error_api(400, 'parametro_invalido', 'orden: ' . implode(', ', array_keys($ordenes)));
+    }
     $base = 'FROM reporte r JOIN tipo_delito t ON t.clave = r.tipo WHERE ' . implode(' AND ', $donde);
     $s = db()->prepare("SELECT COUNT(*) $base");
     $s->execute($args);
     $total = (int)$s->fetchColumn();
-    $s = db()->prepare('SELECT ' . COLUMNAS_MOD . " $base ORDER BY r.fecha_hecho DESC, r.id DESC LIMIT $tam OFFSET $salto");
+    $s = db()->prepare('SELECT ' . COLUMNAS_MOD . " $base ORDER BY {$ordenes[$orden]} LIMIT $tam OFFSET $salto");
     $s->execute($args);
     responder(['datos' => array_map('dar_formato', $s->fetchAll()),
         'meta' => ['pagina' => $pagina, 'por_pagina' => $tam, 'total' => $total, 'aviso' => AVISO]]);
@@ -94,7 +109,10 @@ function cola_moderacion(): never {
 
 function detalle_moderacion(string $folio): never {
     exigir_moderador();
-    responder(['datos' => buscar_reporte($folio)]);
+    $rep = buscar_reporte($folio);
+    $rep['evidencias'] = listar_evidencias_folio($rep['folio']);
+    $rep['evidencias_count'] = count($rep['evidencias']);
+    responder(['datos' => $rep]);
 }
 
 // RF-08.3 + RF-08.7 · Cambio de estado y auditoría en una sola transacción
@@ -115,11 +133,15 @@ function cambiar_estado(string $folio): never {
 
     $pdo = db();
     $pdo->beginTransaction();
+    $fechaCambio = (new DateTimeImmutable())->format('Y-m-d H:i:s');
+    $filaReporte = null;
     try {
-        $s = $pdo->prepare('SELECT estado FROM reporte WHERE folio = ? FOR UPDATE');
+        $s = $pdo->prepare('SELECT r.estado, r.tipo, t.nombre AS tipo_nombre, r.fecha_hecho, r.modalidad, r.correo_contacto
+            FROM reporte r JOIN tipo_delito t ON t.clave = r.tipo WHERE r.folio = ? FOR UPDATE');
         $s->execute([$folio]);
-        $anterior = $s->fetchColumn();
-        if ($anterior === false) { $pdo->rollBack(); error_api(404, 'no_encontrado', 'Folio no encontrado'); }
+        $filaReporte = $s->fetch();
+        if ($filaReporte === false) { $pdo->rollBack(); error_api(404, 'no_encontrado', 'Folio no encontrado'); }
+        $anterior = (string)$filaReporte['estado'];
         if (!in_array($nuevo, TRANSICIONES[$anterior] ?? [], true)) {
             $pdo->rollBack();
             error_api(409, 'transicion_no_permitida', 'Transición no permitida: ' . (ESTADOS[$anterior] ?? $anterior) . ' → ' . ESTADOS[$nuevo]);
@@ -127,13 +149,33 @@ function cambiar_estado(string $folio): never {
         $pdo->prepare('UPDATE reporte SET estado = ? WHERE folio = ?')->execute([$nuevo, $folio]);
         $pdo->prepare('INSERT INTO auditoria_moderacion (folio, moderador, usuario_id, fecha, estado_anterior, estado_nuevo, motivo)
                        VALUES (?,?,?,?,?,?,?)')
-            ->execute([$folio, $quien['nombre'], $quien['id'], (new DateTimeImmutable())->format('Y-m-d H:i:s'), $anterior, $nuevo, $motivo]);
+            ->execute([$folio, $quien['nombre'], $quien['id'], $fechaCambio, $anterior, $nuevo, $motivo]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
-    responder(['folio' => $folio, 'estado' => $nuevo, 'estado_etiqueta' => ESTADOS[$nuevo]]);
+
+    $resCorreo = notificar_correo_cambio_estado([
+        'folio'           => $folio,
+        'tipo'            => $filaReporte['tipo'],
+        'tipo_nombre'     => $filaReporte['tipo_nombre'],
+        'fecha_hecho'     => $filaReporte['fecha_hecho'],
+        'modalidad'       => $filaReporte['modalidad'] ?? 'anonimo',
+        'correo_contacto' => $filaReporte['correo_contacto'] ?? null,
+        'estado_anterior' => $anterior,
+        'estado_nuevo'    => $nuevo,
+        'motivo'          => $motivo,
+        'fecha_cambio'    => $fechaCambio,
+    ]);
+
+    responder([
+        'folio'             => $folio,
+        'estado'            => $nuevo,
+        'estado_etiqueta'   => ESTADOS[$nuevo],
+        'correo_notificado' => (bool)$resCorreo['enviado'],
+        'correo_estado'     => $resCorreo['estado'],
+    ]);
 }
 
 function distancia_m(float $lat1, float $lon1, float $lat2, float $lon2): float {

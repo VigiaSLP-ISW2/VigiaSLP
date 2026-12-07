@@ -11,6 +11,7 @@ from database.db_manager import DatabaseManager
 from handlers.alerts_flow import (
     construir_conversation_handler_alertas,
     obtener_handlers_alertas_consulta,
+    revisar_nuevos_reportes_suscripciones,
 )
 from handlers.query_flow import obtener_handler_consulta
 from handlers.report_flow import construir_conversation_handler
@@ -44,6 +45,33 @@ async def _registrar_menu_comandos(application: Application) -> None:
         logger.warning("No se pudo registrar el menú de comandos en Telegram: %s", exc)
 
 
+async def _bucle_monitor_alertas(
+    application: Application,
+    db_manager: DatabaseManager,
+    api_client: E01ApiClient,
+) -> None:
+    """Tarea en segundo plano que sondea E01 y despacha alertas push E07 de reportes validados."""
+    intervalo = max(5, int(getattr(config, "ALERTAS_POLL_INTERVAL_SEGUNDOS", 15)))
+    logger.info(
+        "Monitor automático de alertas E07 iniciado (intervalo=%ss contra %s).",
+        intervalo,
+        config.E01_API_URL,
+    )
+    while True:
+        try:
+            enviadas = await revisar_nuevos_reportes_suscripciones(
+                application.bot, db_manager, api_client
+            )
+            if enviadas:
+                logger.info("Monitor E07 despachó %d alerta(s) automática(s).", enviadas)
+        except asyncio.CancelledError:
+            logger.info("Monitor automático de alertas E07 detenido limpiamente.")
+            raise
+        except Exception as exc:  # pragma: no cover - resiliencia red/runtime
+            logger.warning("Error en ciclo del monitor automático E07: %s", exc)
+        await asyncio.sleep(intervalo)
+
+
 def construir_aplicacion(
     token: str,
     db_manager: DatabaseManager,
@@ -53,7 +81,30 @@ def construir_aplicacion(
     cliente_e01 = api_client or E01ApiClient(
         config.E01_API_URL, config.E01_TIMEOUT_SEGUNDOS
     )
-    app = Application.builder().token(token).post_init(_registrar_menu_comandos).build()
+
+    async def _post_init(application: Application) -> None:
+        await _registrar_menu_comandos(application)
+        if cliente_e01.habilitado:
+            application.bot_data["monitor_alertas_task"] = asyncio.create_task(
+                _bucle_monitor_alertas(application, db_manager, cliente_e01)
+            )
+
+    async def _post_shutdown(application: Application) -> None:
+        tarea = application.bot_data.pop("monitor_alertas_task", None)
+        if tarea is not None and not tarea.done():
+            tarea.cancel()
+            try:
+                await tarea
+            except asyncio.CancelledError:
+                pass
+
+    app = (
+        Application.builder()
+        .token(token)
+        .post_init(_post_init)
+        .post_shutdown(_post_shutdown)
+        .build()
+    )
 
     # Menú general (/start, /ayuda)
     for handler in obtener_handlers_inicio_ayuda():
@@ -64,7 +115,7 @@ def construir_aplicacion(
     app.add_handler(obtener_handler_consulta(db_manager, api_client=cliente_e01))
 
     # Flujos de Consulta y Alertas por Zona (Módulo E07)
-    app.add_handler(construir_conversation_handler_alertas(db_manager))
+    app.add_handler(construir_conversation_handler_alertas(db_manager, api_client=cliente_e01))
     for handler in obtener_handlers_alertas_consulta(db_manager, api_client=cliente_e01):
         app.add_handler(handler)
 

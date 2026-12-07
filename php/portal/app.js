@@ -1,9 +1,10 @@
 /**
- * Lógica principal del Portal Web Ciudadano Integrado VigíaSLP (E02 + E04 + E05 + E08 + E06/E07).
+ * Lógica principal del Portal Web Ciudadano Integrado VigíaSLP (E02 + E03 + E04 + E05 + E08 + E06/E07).
  */
 
 import { crearApiReal } from './src/api.js';
 import { CATALOGO_DELITOS, requiereOrientacion } from './src/catalog.js';
+import { crearMapa, normalizarReportes } from './src/mapa/index.js';
 import {
   validarDescripcion,
   validarEvidencia,
@@ -15,6 +16,8 @@ import { iniciarChatbot } from './chatbot.js';
 import { iniciarConsolaModeracion } from './moderacion.js';
 
 const api = crearApiReal('api/v1');
+
+const TILES_OSM = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 const estadoWizard = {
   paso: 1,
@@ -33,6 +36,13 @@ const estadoWizard = {
 
 let catalogoActivo = [...CATALOGO_DELITOS];
 let oficialesCargados = false;
+let cacheCartografia = null;
+let visorPrincipal = null;
+let visorSelector = null;
+let mapaInicializado = false;
+let timerGeoSelector = null;
+let consolaModeracion = null;
+let enviandoReporte = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -43,7 +53,7 @@ function fechaLocalInput(d = new Date()) {
 
 /* ---------- Navegación entre apartados del sitio ---------- */
 function mostrarVista(nombre) {
-  const vistas = ['inicio', 'reportar', 'consultar', 'tablero', 'oficiales', 'moderacion'];
+  const vistas = ['inicio', 'mapa', 'reportar', 'consultar', 'tablero', 'oficiales', 'moderacion'];
   const objetivo = vistas.includes(nombre) ? nombre : 'inicio';
 
   for (const v of vistas) {
@@ -59,8 +69,17 @@ function mostrarVista(nombre) {
     history.replaceState(null, '', `#${objetivo}`);
   }
 
+  if (objetivo === 'mapa') {
+    iniciarYRefrescarMapaPrincipal();
+  }
+  if (objetivo === 'reportar' && estadoWizard.paso === 2) {
+    inicializarMapaSelector();
+  }
   if (objetivo === 'oficiales' && !oficialesCargados) {
     cargarDatosOficialesE05();
+  }
+  if (objetivo === 'moderacion') {
+    consolaModeracion?.refrescarAhora();
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -85,6 +104,7 @@ async function cargarResumenInicial() {
     catalogoActivo = [...CATALOGO_DELITOS];
   }
   renderizarGridDelitos();
+  poblarFiltroTiposMapa();
 
   try {
     const pub = await api.reportesPublicos(1);
@@ -100,6 +120,199 @@ async function cargarResumenInicial() {
   } catch {
     $('kpi-sesnsp').textContent = 'Sin datos';
   }
+}
+
+/* ---------- Mapa Interactivo Ciudadano E03 (E01 + E04 + E05) ---------- */
+function poblarFiltroTiposMapa() {
+  const sel = $('mapa-filtro-tipo');
+  if (!sel) return;
+  const actual = sel.value;
+  sel.replaceChildren();
+  const def = document.createElement('option');
+  def.value = '';
+  def.textContent = 'Todos los publicables';
+  sel.append(def);
+  for (const d of catalogoActivo) {
+    if (d.clave === 'VFS') continue;
+    const opt = document.createElement('option');
+    opt.value = d.clave;
+    opt.textContent = d.clave === 'FRA'
+      ? `${d.clave} · ${d.nombre} (solo tabulado)`
+      : `${d.clave} · ${d.nombre}`;
+    sel.append(opt);
+  }
+  sel.value = actual;
+}
+
+async function obtenerCartografiaE05() {
+  if (cacheCartografia) return cacheCartografia;
+
+  const fetchJson = async (url) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status} en ${url}`);
+    return r.json();
+  };
+
+  const [geoColonias, geoMunicipio] = await Promise.all([
+    fetchJson('tablero/datos/colonias_e05.geojson').catch(() => null),
+    api.geoMunicipio().catch(() => fetchJson('portal/vendor/e03-mapa/municipio_procesado.geojson').catch(() => null)),
+  ]);
+
+  const coloniasIndex = geoColonias && window.Calculos
+    ? window.Calculos.coloniasDeGeoJSON(geoColonias)
+    : [];
+
+  cacheCartografia = { geoColonias, geoMunicipio, coloniasIndex };
+  return cacheCartografia;
+}
+
+function crearMapaPrincipalSiFalta() {
+  if (visorPrincipal) return visorPrincipal;
+  const host = $('mapa-e03-principal');
+  if (!host) return null;
+
+  visorPrincipal = crearMapa(host, {
+    centro: [22.1565, -100.9855],
+    zoom: 12,
+    tilesUrl: TILES_OSM,
+    tilesOpciones: {
+      attribution: '&copy; colaboradores de OpenStreetMap',
+    },
+  });
+
+  visorPrincipal.alCambiarArea((bbox) => {
+    const el = $('mapa-kpi-bbox');
+    if (el && Array.isArray(bbox)) {
+      el.textContent = bbox.map((v) => v.toFixed(3)).join(', ');
+    }
+  });
+
+  return visorPrincipal;
+}
+
+async function cargarCapaMapaPrincipal() {
+  const alerta = $('mapa-alerta');
+  if (alerta) {
+    alerta.hidden = true;
+    alerta.textContent = '';
+  }
+
+  const visor = crearMapaPrincipalSiFalta();
+  if (!visor) return;
+
+  const tipo = $('mapa-filtro-tipo')?.value || '';
+  const desde = $('mapa-filtro-desde')?.value || '';
+  const hasta = $('mapa-filtro-hasta')?.value || '';
+
+  try {
+    const [carto, resp] = await Promise.all([
+      obtenerCartografiaE05(),
+      api.reportesTodos({ desde, hasta, tipo }),
+    ]);
+
+    const reportes = resp.datos || [];
+    const visibles = normalizarReportes(reportes);
+
+    if (carto.geoMunicipio) {
+      visor.mostrarLimiteMunicipal(carto.geoMunicipio);
+    }
+
+    let agregados = null;
+    if (carto.geoColonias && window.Calculos && carto.coloniasIndex.length) {
+      const publicables = window.Calculos.filtrarPublicables(reportes, desde || null, hasta || null, tipo || null);
+      agregados = window.Calculos.agregadosJSON(
+        publicables,
+        carto.coloniasIndex,
+        desde || 'histórico',
+        hasta || 'actual',
+        false,
+        'API Central E01'
+      );
+      visor.mostrarColonias(carto.geoColonias, agregados);
+    } else if (carto.geoColonias) {
+      visor.mostrarColonias(carto.geoColonias, null);
+    }
+
+    visor.mostrarReportes(reportes);
+
+    if ($('mapa-kpi-reportes')) {
+      $('mapa-kpi-reportes').textContent = String(visibles.length);
+    }
+    if ($('mapa-kpi-colonias')) {
+      $('mapa-kpi-colonias').textContent = agregados ? String(agregados.colonias.length) : '0';
+    }
+    const bboxActual = visor.area();
+    if ($('mapa-kpi-bbox') && Array.isArray(bboxActual)) {
+      $('mapa-kpi-bbox').textContent = bboxActual.map((v) => v.toFixed(3)).join(', ');
+    }
+  } catch (e) {
+    if (alerta) {
+      alerta.textContent = `No se pudieron cargar los datos en el mapa: ${e.message}`;
+      alerta.hidden = false;
+    }
+  } finally {
+    requestAnimationFrame(() => visor.obtenerMapaLeaflet()?.invalidateSize());
+  }
+}
+
+async function iniciarYRefrescarMapaPrincipal() {
+  if (!mapaInicializado) {
+    mapaInicializado = true;
+    crearMapaPrincipalSiFalta();
+    await cargarCapaMapaPrincipal();
+    return;
+  }
+  requestAnimationFrame(() => visorPrincipal?.obtenerMapaLeaflet()?.invalidateSize());
+}
+
+/* ---------- Selector interactivo de pin en Paso 2 (E02 + E03) ---------- */
+function sincronizarPinSelector(lat, lon, centrar = false) {
+  if (!visorSelector) return;
+  const val = validarUbicacion(lat, lon);
+  if (!val.valido) return;
+  visorSelector.marcarSeleccion(lat, lon);
+  if (centrar) {
+    visorSelector.obtenerMapaLeaflet()?.panTo([lat, lon]);
+  }
+}
+
+async function inicializarMapaSelector() {
+  const host = $('mapa-e02-selector');
+  if (!host) return;
+
+  const latInit = Number($('inp-lat')?.value) || 22.1515;
+  const lonInit = Number($('inp-lon')?.value) || -100.9763;
+
+  if (!visorSelector) {
+    visorSelector = crearMapa(host, {
+      seleccion: true,
+      centro: [latInit, lonInit],
+      zoom: 13,
+      tilesUrl: TILES_OSM,
+      tilesOpciones: {
+        attribution: '&copy; colaboradores de OpenStreetMap',
+      },
+    });
+
+    visorSelector.alSeleccionar(({ latitud, longitud }) => {
+      $('inp-lat').value = latitud.toFixed(6);
+      $('inp-lon').value = longitud.toFixed(6);
+      if ($('sel-colonia-rapida')) $('sel-colonia-rapida').value = '';
+      if (timerGeoSelector) clearTimeout(timerGeoSelector);
+      timerGeoSelector = setTimeout(() => verificarGeocodificacionInversa(), 180);
+    });
+
+    obtenerCartografiaE05().then((carto) => {
+      if (!visorSelector) return;
+      if (carto.geoColonias) visorSelector.mostrarColonias(carto.geoColonias, null);
+      if (carto.geoMunicipio) visorSelector.mostrarLimiteMunicipal(carto.geoMunicipio);
+    }).catch(() => {});
+  }
+
+  visorSelector.marcarSeleccion(latInit, lonInit);
+  requestAnimationFrame(() => {
+    visorSelector?.obtenerMapaLeaflet()?.invalidateSize();
+  });
 }
 
 /* ---------- Asistente de Reporte E02 (4 pasos) ---------- */
@@ -129,7 +342,10 @@ function irAPaso(num) {
     li.classList.toggle('completado', p < num);
   });
 
-  if (num === 2) verificarGeocodificacionInversa();
+  if (num === 2) {
+    inicializarMapaSelector();
+    verificarGeocodificacionInversa();
+  }
   if (num === 4) pintarResumen();
 }
 
@@ -219,14 +435,60 @@ function pintarResumen() {
   }
 }
 
+function renderizarPreviewEvidencias(archivos) {
+  const cont = $('evidencia-preview');
+  if (!cont) return;
+  cont.querySelectorAll('img[data-blob-url]').forEach((img) => {
+    try { URL.revokeObjectURL(img.dataset.blobUrl); } catch { /* noop */ }
+  });
+  cont.replaceChildren();
+  if (!archivos || !archivos.length) {
+    cont.hidden = true;
+    return;
+  }
+  cont.hidden = false;
+  for (const archivo of archivos) {
+    const item = document.createElement('div');
+    item.className = 'evidencia-preview-item';
+    const url = URL.createObjectURL(archivo);
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = archivo.name || 'Evidencia seleccionada';
+    img.dataset.blobUrl = url;
+    const meta = document.createElement('div');
+    meta.className = 'evidencia-preview-meta';
+    const kb = Math.max(1, Math.round(archivo.size / 1024));
+    const stNombre = document.createElement('strong');
+    stNombre.className = 'mono';
+    stNombre.textContent = archivo.name;
+    const smDetalle = document.createElement('small');
+    smDetalle.textContent = `${archivo.type || 'imagen'} · ${kb} KB · Se limpiarán metadatos EXIF`;
+    meta.append(stNombre, smDetalle);
+    item.append(img, meta);
+    cont.append(item);
+  }
+}
+
 function reiniciarWizard() {
   estadoWizard.tipo_delito = '';
   estadoWizard.tipo_nombre = '';
   estadoWizard.descripcion = '';
+  estadoWizard.modalidad = 'anonimo';
+  estadoWizard.correo_verificado = '';
   estadoWizard.evidencias = [];
   $('inp-descripcion').value = '';
   $('desc-count').textContent = '0';
+  $('inp-correo').value = '';
+  $('wrap-correo').hidden = true;
+  const radAnon = document.querySelector('input[name="modalidad"][value="anonimo"]');
+  if (radAnon) radAnon.checked = true;
   $('inp-evidencia').value = '';
+  renderizarPreviewEvidencias([]);
+  const avisoExtra = $('exito-aviso-extra');
+  if (avisoExtra) {
+    avisoExtra.hidden = true;
+    avisoExtra.textContent = '';
+  }
   $('inp-fecha').value = fechaLocalInput();
   $('panel-vfs').hidden = true;
   $('btn-p1-sig').disabled = true;
@@ -342,25 +604,45 @@ function enlazarEventos() {
   $('sel-colonia-rapida').addEventListener('change', (ev) => {
     if (!ev.target.value) return;
     const [la, lo] = ev.target.value.split(',');
-    $('inp-lat').value = Number(la).toFixed(6);
-    $('inp-lon').value = Number(lo).toFixed(6);
+    const lat = Number(la);
+    const lon = Number(lo);
+    $('inp-lat').value = lat.toFixed(6);
+    $('inp-lon').value = lon.toFixed(6);
+    sincronizarPinSelector(lat, lon, true);
     verificarGeocodificacionInversa();
   });
 
-  $('btn-verificar-geo').addEventListener('click', verificarGeocodificacionInversa);
+  ['inp-lat', 'inp-lon'].forEach((id) => {
+    $(id).addEventListener('change', () => {
+      const lat = Number($('inp-lat').value);
+      const lon = Number($('inp-lon').value);
+      sincronizarPinSelector(lat, lon, true);
+      verificarGeocodificacionInversa();
+    });
+  });
+
+  $('btn-verificar-geo').addEventListener('click', () => {
+    const lat = Number($('inp-lat').value);
+    const lon = Number($('inp-lon').value);
+    sincronizarPinSelector(lat, lon, true);
+    verificarGeocodificacionInversa();
+  });
 
   $('btn-gps-web').addEventListener('click', () => {
     if (!navigator.geolocation) {
-      mostrarAlertaWizard('Tu navegador no soporta geolocalización GPS. Selecciona una colonia o ingresa coordenadas.');
+      mostrarAlertaWizard('Tu navegador no soporta geolocalización GPS. Selecciona en el mapa o ingresa coordenadas.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        $('inp-lat').value = pos.coords.latitude.toFixed(6);
-        $('inp-lon').value = pos.coords.longitude.toFixed(6);
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        $('inp-lat').value = lat.toFixed(6);
+        $('inp-lon').value = lon.toFixed(6);
+        sincronizarPinSelector(lat, lon, true);
         verificarGeocodificacionInversa();
       },
-      () => mostrarAlertaWizard('No se obtuvo permiso de ubicación GPS. Elige una colonia de referencia o ingresa coordenadas.')
+      () => mostrarAlertaWizard('No se obtuvo permiso de ubicación GPS. Haz clic en el mapa o elige una colonia.')
     );
   });
 
@@ -388,6 +670,24 @@ function enlazarEventos() {
 
   $('inp-descripcion').addEventListener('input', (ev) => {
     $('desc-count').textContent = String(ev.target.value.trim().length);
+  });
+
+  $('inp-evidencia').addEventListener('change', (ev) => {
+    const archivos = Array.from(ev.target.files || []);
+    if (!archivos.length) {
+      mostrarAlertaWizard('');
+      renderizarPreviewEvidencias([]);
+      return;
+    }
+    const ve = validarEvidencia(archivos);
+    if (!ve.valido) {
+      mostrarAlertaWizard(ve.error);
+      ev.target.value = '';
+      renderizarPreviewEvidencias([]);
+      return;
+    }
+    mostrarAlertaWizard('');
+    renderizarPreviewEvidencias(archivos);
   });
 
   $('btn-p3-sig').addEventListener('click', () => {
@@ -422,18 +722,43 @@ function enlazarEventos() {
   $('btn-p4-ant').addEventListener('click', () => irAPaso(3));
 
   $('btn-enviar-reporte').addEventListener('click', async () => {
+    if (enviandoReporte) return;
     if (!$('chk-aviso').checked) {
       return mostrarAlertaWizard('Debes confirmar el aviso ciudadano antes de enviar.');
     }
     const btn = $('btn-enviar-reporte');
+    enviandoReporte = true;
     btn.disabled = true;
     mostrarAlertaWizard('');
     try {
       const res = await api.crearReporte(estadoWizard);
       const folio = res.folio || 'SIN-FOLIO';
       $('folio-resultado').textContent = folio;
+      const avisoExtra = $('exito-aviso-extra');
+      if (avisoExtra) {
+        const notas = [];
+        if (Number(res.evidencias_guardadas || 0) > 0) {
+          notas.push(
+            `Evidencias fotográficas almacenadas de forma privada (sin EXIF): ${res.evidencias_guardadas} archivo(s) disponibles exclusivamente para moderación E08.`
+          );
+        }
+        if (estadoWizard.modalidad === 'identificado') {
+          if (res.correo_notificado) {
+            notas.push(
+              `Confirmación enviada al correo ${estadoWizard.correo_verificado}. También recibirás avisos automáticos en cada cambio de fase (revisión, validación o descarte).`
+            );
+          } else {
+            notas.push(
+              `Correo ${estadoWizard.correo_verificado} registrado para seguimiento por fase (el envío automático quedará activo al completarse la verificación del remitente en Resend).`
+            );
+          }
+        }
+        avisoExtra.textContent = notas.join(' ');
+        avisoExtra.hidden = notas.length === 0;
+      }
       $('panel-paso-4').hidden = true;
       $('panel-exito').hidden = false;
+      consolaModeracion?.refrescarAhora();
       $('btn-ir-consultar-folio').onclick = () => {
         $('inp-folio-consulta').value = folio;
         mostrarVista('consultar');
@@ -445,6 +770,7 @@ function enlazarEventos() {
         : `No se pudo registrar el reporte: ${e.message}`;
       mostrarAlertaWizard(msg);
     } finally {
+      enviandoReporte = false;
       btn.disabled = false;
     }
   });
@@ -465,16 +791,33 @@ function enlazarEventos() {
     ev.preventDefault();
     ejecutarConsultaFolio($('inp-folio-consulta').value);
   });
-  $('btn-demo-folio').addEventListener('click', () => {
-    $('inp-folio-consulta').value = 'E08-DEMO-001';
-    ejecutarConsultaFolio('E08-DEMO-001');
-  });
 
   // Controles del apartado Tablero Analítico E04
   const iframeE04 = $('iframe-tablero-e04');
-  $('btn-tablero-vivo').addEventListener('click', () => { iframeE04.src = 'tablero/tablero.html'; });
-  $('btn-tablero-demo').addEventListener('click', () => { iframeE04.src = 'tablero/tablero.html?fuente=demo'; });
   $('btn-tablero-recargar').addEventListener('click', () => { iframeE04.contentWindow?.location.reload(); });
+
+  // Controles del Mapa Interactivo E03
+  $('form-filtros-mapa').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    cargarCapaMapaPrincipal();
+  });
+  $('btn-mapa-limpiar').addEventListener('click', () => {
+    $('mapa-filtro-tipo').value = '';
+    $('mapa-filtro-desde').value = '';
+    $('mapa-filtro-hasta').value = '';
+    cargarCapaMapaPrincipal();
+  });
+  $('btn-mapa-recargar').addEventListener('click', cargarCapaMapaPrincipal);
+  $('btn-mapa-centrar').addEventListener('click', () => {
+    visorPrincipal?.obtenerMapaLeaflet()?.setView([22.1565, -100.9855], 12);
+  });
+  $('btn-mapa-estilo').addEventListener('click', (ev) => {
+    const btn = ev.currentTarget;
+    const siguiente = btn.dataset.estilo === 'oscuro' ? 'estandar' : 'oscuro';
+    btn.dataset.estilo = siguiente;
+    btn.textContent = siguiente === 'oscuro' ? 'Mapa base: Oscuro' : 'Mapa base: Estándar';
+    $('mapa-e03-principal')?.classList.toggle('mapa-tema-oscuro', siguiente === 'oscuro');
+  });
 }
 
 /* ---------- Inicialización ---------- */
@@ -497,6 +840,7 @@ iniciarChatbot({
     }
   },
   alIrATablero: () => mostrarVista('tablero'),
+  alIrAMapa: () => mostrarVista('mapa'),
   alIrAConsultar: (folio) => {
     mostrarVista('consultar');
     if (folio) {
@@ -506,15 +850,17 @@ iniciarChatbot({
   },
 });
 
-iniciarConsolaModeracion({
+consolaModeracion = iniciarConsolaModeracion({
   apiBase: 'api/v1',
   alCambiarDatos: () => {
     cargarResumenInicial();
+    if (mapaInicializado) cargarCapaMapaPrincipal();
     const iframe = $('iframe-tablero-e04');
     if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
   },
 });
 
+poblarFiltroTiposMapa();
 cargarResumenInicial();
 const hashInicial = (location.hash || '#inicio').replace('#', '');
 mostrarVista(hashInicial);

@@ -12,6 +12,8 @@ param(
     [string]$MySqlUser = "root",
     [string]$MySqlPass = "",
     [string]$TelegramToken = "",
+    [string]$ResendApiKey = "",
+    [string]$ResendFrom = "",
     [switch]$ResetDB,
     [switch]$SkipBot,
     [switch]$NoPrompt
@@ -30,7 +32,7 @@ Get-ChildItem -Path $RepoRoot -Include "*.bat","*.ps1" -Recurse -ErrorAction Sil
     Where-Object { $_.FullName -notmatch "\\(\.venv|node_modules|vendor)\\" } |
     Unblock-File -ErrorAction SilentlyContinue
 
-Write-Banner "VigíaSLP — Instalador Automático del Sistema Integrado" "Módulos E01 · E02 · E04 · E05 · E06 + E07 · E08 · E09"
+Write-Banner "VigíaSLP - Instalador Automático del Sistema Integrado" "Módulos E01 · E02 · E04 · E05 · E06 + E07 · E08 · E09"
 
 # ------------------------------------------------------------------
 # [1/7] Verificar requisitos (XAMPP y Python)
@@ -135,7 +137,16 @@ if (-not (Test-Path $webDest)) {
     New-Item -ItemType Directory -Path $webDest -Force | Out-Null
 }
 Copy-Item -Path (Join-Path $RepoRoot "php\*") -Destination $webDest -Recurse -Force
-Write-Ok "Archivos de php/ copiados a $webDest (config.local.php intacto)."
+foreach ($htRel in @(".htaccess", "storage\.htaccess", "api\v1\.htaccess")) {
+    $srcHt = Join-Path $RepoRoot ("php\" + $htRel)
+    $dstHt = Join-Path $webDest $htRel
+    if (Test-Path $srcHt) {
+        $dstDir = Split-Path -Parent $dstHt
+        if ($dstDir -and -not (Test-Path $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
+        Copy-Item -Path $srcHt -Destination $dstHt -Force
+    }
+}
+Write-Ok "Archivos de php/ y reglas de protección (.htaccess) copiados a $webDest (config.local.php intacto)."
 
 if (-not (Test-Path $cfgPath)) {
     $jwtSecret = New-RandomHex -Bytes 32
@@ -154,12 +165,57 @@ return [
     'auth_local_bypass'       => false,
     'limite_reportes_max'     => 10,
     'limite_reportes_minutos' => 10,
+    'resend_api_key'          => '',
+    'resend_from'             => 'VigíaSLP <onboarding@resend.dev>',
+    'portal_url'              => 'http://localhost/vigiaslp',
 ];
 "@
     Write-Utf8NoBom -Path $cfgPath -Content $cfgContent
     Write-Ok "Archivo config.local.php creado en UTF-8 sin BOM con jwt_secret aleatorio."
 } else {
     Write-Ok "config.local.php ya existe; se conserva tu configuración actual."
+}
+
+# Configurar API Key de Resend (notificaciones por correo en reportes identificados, RF-02.4)
+$resendActual  = Read-ConfigLocalValue -ConfigPath $cfgPath -KeyName "resend_api_key"
+$fromActual    = Read-ConfigLocalValue -ConfigPath $cfgPath -KeyName "resend_from"
+if (-not $fromActual) { $fromActual = "VigíaSLP <onboarding@resend.dev>" }
+$resendConfigurado = Test-IsRealResendKey $resendActual
+
+$resendObjetivo = if ($ResendApiKey) { $ResendApiKey.Trim() } else { $resendActual }
+$fromObjetivo   = if ($ResendFrom) { $ResendFrom.Trim() } else { $fromActual }
+
+if (-not (Test-IsRealResendKey $resendObjetivo) -and -not $NoPrompt) {
+    Write-Host ""
+    Write-Host "  [Opcional] Notificaciones automáticas por correo (Resend API - RF-02.4):" -ForegroundColor Gray
+    Write-Host "  Permite enviar confirmación y avisos por fase en reportes Identificados." -ForegroundColor DarkGray
+    Write-Host "  (Si aún no tienes API Key, presiona Enter para omitirlo; el resto funciona completo)." -ForegroundColor DarkGray
+    $inputResend = Read-Host "  Pega tu API Key de Resend (re_...) (o Enter para omitir)"
+    if ($inputResend) {
+        $resendObjetivo = $inputResend.Trim()
+        if (Test-IsRealResendKey $resendObjetivo) {
+            $inputFrom = Read-Host "  Remitente 'from' verificado en Resend (Enter = VigíaSLP <onboarding@resend.dev>)"
+            if ($inputFrom -and $inputFrom.Trim()) {
+                $fromObjetivo = $inputFrom.Trim()
+            }
+        }
+    }
+}
+
+if (Test-IsRealResendKey $resendObjetivo) {
+    $necesitaGuardar = ($resendObjetivo -ne $resendActual) -or ($fromObjetivo -ne $fromActual) -or (-not (Read-ConfigLocalValue -ConfigPath $cfgPath -KeyName "portal_url"))
+    if ($necesitaGuardar) {
+        Set-ConfigLocalResend -PhpExe $phpExe -ConfigPath $cfgPath -ApiKey $resendObjetivo -FromAddress $fromObjetivo
+        Write-Ok "Notificaciones por correo (Resend) configuradas en config.local.php ($fromObjetivo)."
+    } else {
+        Write-Ok "Notificaciones por correo (Resend) ya configuradas ($fromObjetivo)."
+    }
+    $resendConfigurado = $true
+    $fromActual = $fromObjetivo
+} elseif ($ResendApiKey) {
+    Write-Warn "La API Key de Resend proporcionada no tiene el formato esperado (re_...); se omitió."
+} else {
+    Write-Warn "Correos automáticos (Resend) omitidos por ahora. Puedes activarlos luego con instalar.bat."
 }
 
 # ------------------------------------------------------------------
@@ -200,6 +256,7 @@ if ($ejecutarSql) {
         "DROP TABLE IF EXISTS equivalencia_sesnsp;",
         "DROP TABLE IF EXISTS bitacora_carga;",
         "DROP TABLE IF EXISTS limite_municipal;",
+        "DROP TABLE IF EXISTS reporte_evidencia;",
         "DROP TABLE IF EXISTS auditoria_moderacion;",
         "DROP TABLE IF EXISTS reporte;",
         "DROP TABLE IF EXISTS colonia;",
@@ -218,13 +275,14 @@ if ($ejecutarSql) {
         @{ File = "seed.sql";              Label = "Catálogo de 12 delitos y 500 reportes base" },
         @{ File = "e09_seguridad.sql";     Label = "Seguridad JWT y límite de tasa E09" },
         @{ File = "e08_moderacion.sql";    Label = "Estados y auditoría de moderación E08" },
-        @{ File = "e08_demo.sql";          Label = "Reportes validados y cola demo E08" },
+        @{ File = "e08_demo.sql";          Label = "Validación inicial de reportes base E08" },
         @{ File = "e05_fuentes.sql";       Label = "Tablas oficiales y geometrías E05" },
         @{ File = "e05_carga.sql";         Label = "Cartografía real SLP (310 AGEB, 647 colonias)" },
         @{ File = "e05_limpieza.sql";      Label = "Limpieza de geometrías de prueba" },
         @{ File = "e05_incidencia.sql";    Label = "Serie histórica SESNSP 2015-2025 (12,936 filas)" },
         @{ File = "e05_equivalencias.sql"; Label = "Equivalencias oficiales SESNSP" },
-        @{ File = "e05_bitacora.sql";      Label = "Bitácora de cargas E05" }
+        @{ File = "e05_bitacora.sql";      Label = "Bitácora de cargas E05" },
+        @{ File = "e02_correo_evidencias.sql"; Label = "Soporte de correo (RF-02.4) y evidencias fotográficas (RF-02.5)" }
     )
 
     $dbDir = Join-Path $webDest "database"
@@ -233,7 +291,7 @@ if ($ejecutarSql) {
     foreach ($item in $sqlScripts) {
         $idx++
         $rutaSql = Join-Path $dbDir $item.File
-        Write-Host ("  ({0,2}/{1}) Aplicando {2} — {3}..." -f $idx, $sqlScripts.Count, $item.File, $item.Label) -ForegroundColor Gray
+        Write-Host ("  ({0,2}/{1}) Aplicando {2} - {3}..." -f $idx, $sqlScripts.Count, $item.File, $item.Label) -ForegroundColor Gray
         $mysqlArgs = @("--host=127.0.0.1", "--port=3306", "--user=$MySqlUser", "--default-character-set=utf8mb4", "--database=vigiaslp")
         if ($MySqlPass) { $mysqlArgs += "--password=$MySqlPass" }
         $proc = Start-Process -FilePath $mysqlExe -ArgumentList $mysqlArgs -RedirectStandardInput $rutaSql -RedirectStandardError $tmpErr -NoNewWindow -Wait -PassThru
@@ -243,7 +301,20 @@ if ($ejecutarSql) {
         }
     }
     Remove-Item -Path $tmpErr -Force -ErrorAction SilentlyContinue
-    Write-Ok "Los 11 scripts SQL de VigíaSLP se aplicaron sin errores."
+    Write-Ok "Los $($sqlScripts.Count) scripts SQL de VigíaSLP se aplicaron sin errores."
+} else {
+    # Asegurar migración idempotente de columnas de correo y tabla de evidencias en bases existentes
+    $rutaMig = Join-Path $webDest "database\e02_correo_evidencias.sql"
+    if (Test-Path $rutaMig) {
+        $tmpErrMig = Join-Path $env:TEMP "vigiaslp_sql_mig_err.log"
+        $mysqlArgsMig = @("--host=127.0.0.1", "--port=3306", "--user=$MySqlUser", "--default-character-set=utf8mb4", "--database=vigiaslp")
+        if ($MySqlPass) { $mysqlArgsMig += "--password=$MySqlPass" }
+        $procMig = Start-Process -FilePath $mysqlExe -ArgumentList $mysqlArgsMig -RedirectStandardInput $rutaMig -RedirectStandardError $tmpErrMig -NoNewWindow -Wait -PassThru
+        Remove-Item -Path $tmpErrMig -Force -ErrorAction SilentlyContinue
+        if ($procMig.ExitCode -eq 0) {
+            Write-Ok "Esquema de correo y evidencias fotográficas (E02/E08) verificado."
+        }
+    }
 }
 
 # ------------------------------------------------------------------
@@ -390,7 +461,7 @@ if ($counts.Code -eq 0) {
 
 Write-Host ""
 Write-Host "==================================================================" -ForegroundColor Green
-Write-Host "  INSTALACIÓN COMPLETADA — VIGÍASLP LISTO PARA USAR" -ForegroundColor Green
+Write-Host "  INSTALACIÓN COMPLETADA - VIGÍASLP LISTO PARA USAR" -ForegroundColor Green
 Write-Host "==================================================================" -ForegroundColor Green
 Write-Host "  Portal Web Ciudadano : http://localhost/vigiaslp/" -ForegroundColor White
 Write-Host "  Tablero Analítico E04: http://localhost/vigiaslp/#tablero" -ForegroundColor White
@@ -402,6 +473,11 @@ if ($botConfigurado) {
     Write-Host "  Bot Telegram E06+E07 : $labelBot" -ForegroundColor White
 } else {
     Write-Host "  Bot Telegram E06+E07 : Pendiente (ejecuta instalar.bat cuando tengas token)" -ForegroundColor Yellow
+}
+if ($resendConfigurado) {
+    Write-Host "  Correos Resend E02   : Activo ($fromActual)" -ForegroundColor White
+} else {
+    Write-Host "  Correos Resend E02   : Pendiente (ejecuta instalar.bat cuando tengas API Key)" -ForegroundColor Yellow
 }
 Write-Host ""
 Write-Host "  A partir de ahora solo necesitas hacer doble clic en:" -ForegroundColor Cyan
