@@ -1,0 +1,37 @@
+﻿OK    health
+OK    version
+OK    cat├ílogo
+OK    alta sin token = 401
+OK    baja sin token = 401
+OK    otro origen sin token = 401
+OK    token mal formado = 401
+OK    token vencido = 401
+OK    token con algoritmo "none" = 401
+OK    login con credenciales incorrectas = 401
+OK    login sin password = 400
+OK    login administrador = 200 con token
+OK    alta con token, datos incompletos = 400
+OK    baja con token, inexistente = 404
+OK    alta con token de administrador = 201
+OK    baja con token de administrador = 200
+OK    login moderador = 200
+OK    moderador no puede dar de alta = 403
+OK    moderador no puede dar de baja = 403
+OK    token alterado (rol cambiado) = 401
+OK    crear reporte
+OK    latitud inv├ílida = 400
+OK    fecha futura = 400
+OK    VFS no se registra
+OK    radio
+OK    no expone descripci├│n
+OK    radio inv├ílido = 400
+OK    bbox y paginaci├│n
+OK    pol├¡gono
+OK    FRA por colonia sin coordenadas
+OK    fechas y tipo
+OK    fecha mal escrita = 400
+OK    geocodificaci├│n inversa
+OK    404 con formato est├índar
+OK    l├¡mite de login: 5 fallos = 401 y el sexto = 429
+OK    l├¡mite de reportes: 10 peticiones = 400 y la 11 = 429
+Todas las pruebas pasaron

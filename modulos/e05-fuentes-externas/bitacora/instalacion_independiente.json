@@ -1,0 +1,207 @@
+{
+    "fecha": "2026-11-30T15:46:04.208146-06:00",
+    "base_principal": "vigiaslp",
+    "base_prueba": "vigiaslp_prueba_e05_v2",
+    "estado": "exitoso",
+    "error": null,
+    "archivos_ejecutados": [
+        {
+            "archivo": "schema.sql",
+            "codigo_salida": 0,
+            "estado": "exitoso",
+            "salida": "",
+            "errores": ""
+        },
+        {
+            "archivo": "seed.sql",
+            "codigo_salida": 0,
+            "estado": "exitoso",
+            "salida": "",
+            "errores": ""
+        },
+        {
+            "archivo": "e05_fuentes.sql",
+            "codigo_salida": 0,
+            "estado": "exitoso",
+            "salida": "resultado\r\nESTRUCTURAS E05 CREADAS\r\nTables_in_vigiaslp_prueba_e05_v2\r\nageb\r\nbitacora_carga\r\ncolonia\r\nequivalencia_sesnsp\r\nfuente_datos\r\nincidencia_sesnsp\r\nlimite_municipal\r\nreporte\r\ntipo_delito\r\n",
+            "errores": ""
+        },
+        {
+            "archivo": "e05_carga.sql",
+            "codigo_salida": 0,
+            "estado": "exitoso",
+            "salida": "resultado\r\nCARGA E05 FINALIZADA\r\ntabla\tregistros\r\nfuente_datos\t3\r\nlimite_municipal\t1\r\nageb_inegi\t310\r\ncolonias_rmgir\t647\r\nequivalencias_sesnsp\t18\r\n",
+            "errores": ""
+        },
+        {
+            "archivo": "e05_limpieza.sql",
+            "codigo_salida": 0,
+            "estado": "exitoso",
+            "salida": "colonias_eliminadas\tageb_eliminadas\r\n2\t2\r\ntabla\tregistros\r\ncolonia\t647\r\nageb\t310\r\nreporte\t500\r\ntipo_delito\t12\r\n",
+            "errores": ""
+        },
+        {
+            "archivo": "e05_incidencia.sql",
+            "codigo_salida": 0,
+            "estado": "exitoso",
+            "salida": "registros\tincidencia\r\n12936\t269269\r\n",
+            "errores": ""
+        },
+        {
+            "archivo": "e05_equivalencias.sql",
+            "codigo_salida": 0,
+            "estado": "exitoso",
+            "salida": "estado_validacion\tregistros\r\ncatalogo_confirmado_semantica_pendiente\t17\r\nsin_equivalencia\t1\r\n",
+            "errores": ""
+        },
+        {
+            "archivo": "e05_bitacora.sql",
+            "codigo_salida": 0,
+            "estado": "exitoso",
+            "salida": "proceso\tregistros_leidos\tregistros_cargados\tregistros_excluidos\testado\r\nCarga de limite municipal\t1\t1\t0\texitoso\r\nCarga de AGEB\t310\t310\t0\texitoso\r\nCarga candidata de colonias\t786\t647\t139\texitoso\r\nCarga de equivalencias propuestas\t18\t18\t0\texitoso\r\nCarga de incidencia oficial SESNSP\t12936\t12936\t0\texitoso\r\n",
+            "errores": ""
+        }
+    ],
+    "pruebas": [
+        {
+            "prueba": "Base de datos independiente",
+            "esperado": "vigiaslp_prueba_e05_v2",
+            "obtenido": "vigiaslp_prueba_e05_v2",
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de tipo_delito",
+            "esperado": 12,
+            "obtenido": 12,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de reporte",
+            "esperado": 500,
+            "obtenido": 500,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de colonia",
+            "esperado": 647,
+            "obtenido": 647,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de ageb",
+            "esperado": 310,
+            "obtenido": 310,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de fuente_datos",
+            "esperado": 3,
+            "obtenido": 3,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de limite_municipal",
+            "esperado": 1,
+            "obtenido": 1,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de equivalencia_sesnsp",
+            "esperado": 18,
+            "obtenido": 18,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de incidencia_sesnsp",
+            "esperado": 12936,
+            "obtenido": 12936,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Registros de bitacora_carga",
+            "esperado": 5,
+            "obtenido": 5,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Incidencia acumulada",
+            "esperado": 269269,
+            "obtenido": 269269,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Homologaciones definitivas",
+            "esperado": 0,
+            "obtenido": 0,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Equivalencias de catalogo confirmadas",
+            "esperado": 17,
+            "obtenido": 17,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Clave SOS sin equivalencia",
+            "esperado": 1,
+            "obtenido": 1,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "AGEB urbanas",
+            "esperado": 295,
+            "obtenido": 295,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "AGEB rurales",
+            "esperado": 15,
+            "obtenido": 15,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Geometrias con SRID incorrecto",
+            "esperado": 0,
+            "obtenido": 0,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Duplicados de incidencia",
+            "esperado": 0,
+            "obtenido": 0,
+            "estado": "aprobada"
+        },
+        {
+            "prueba": "Procesos de carga exitosos",
+            "esperado": 5,
+            "obtenido": 5,
+            "estado": "aprobada"
+        }
+    ],
+    "total_pruebas": 19,
+    "aprobadas": 19,
+    "fallidas": 0,
+    "conteos_principal_antes": {
+        "tipo_delito": 12,
+        "reporte": 509,
+        "colonia": 647,
+        "ageb": 310,
+        "fuente_datos": 3,
+        "limite_municipal": 1,
+        "equivalencia_sesnsp": 18,
+        "incidencia_sesnsp": 12936,
+        "bitacora_carga": 5
+    },
+    "conteos_principal_despues": {
+        "tipo_delito": 12,
+        "reporte": 509,
+        "colonia": 647,
+        "ageb": 310,
+        "fuente_datos": 3,
+        "limite_municipal": 1,
+        "equivalencia_sesnsp": 18,
+        "incidencia_sesnsp": 12936,
+        "bitacora_carga": 5
+    },
+    "conteos_principal_sin_cambios": true
+}

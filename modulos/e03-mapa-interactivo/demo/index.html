@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VigíaSLP E03 · Demostración de integración</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../src/mapa-e03.css">
+  <style>
+    body{margin:0;background:#f2f5f6;color:#152e40;font:14px/1.5 system-ui,sans-serif}
+    header{background:#153c56;color:#fff;padding:12px 22px}h1{font-size:19px;margin:0}
+    header small{display:block;opacity:.84;margin-top:2px}
+    main{max-width:1300px;margin:16px auto;padding:0 12px}
+    .panel{background:white;border:1px solid #d6dfe4;border-radius:12px;padding:13px;margin-bottom:12px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button{cursor:pointer}
+    button.action{border:1px solid #27627d;border-radius:6px;color:#fff;background:#23627d;padding:7px 11px;font-weight:600}
+    #mapa{height:min(66vh,600px);min-height:355px;width:100%;border:1px solid #d1dfe4;border-radius:12px}
+    #estado{font-weight:700}#area,#seleccion{word-break:break-all}
+    footer{font-size:12px;color:#435868;margin:10px 0}
+  </style>
+</head>
+<body>
+  <header><h1>VigíaSLP · E03 / Mapa de integración</h1><small>Demostración local con cartografía E05 y datos simulados. Sin API ni backend propios.</small></header>
+  <main>
+    <section class="panel">
+      <div class="row">
+        <button class="action" id="cargar">Cargar reportes y colonias</button>
+        <button class="action" id="densidad">Cambiar a densidad</button>
+        <button class="action" id="pin">Marcar ubicación de ejemplo</button>
+        <span id="estado" role="status" aria-live="polite">Cargando...</span>
+      </div>
+      <div>Área visible (bbox): <span id="area">—</span></div>
+      <div>Ubicación seleccionada: <span id="seleccion">—</span></div>
+    </section>
+    <div id="mapa" aria-label="Mapa de incidentes sintéticos de San Luis Potosí" role="region" tabindex="0"></div>
+    <footer>La cartografía de colonias procede del conjunto candidato RMGIR procesado por E05 y no constituye cartografía oficial de INEGI. El límite municipal proviene de INEGI. Todos los reportes y conteos de esta demostración son sintéticos.</footer>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

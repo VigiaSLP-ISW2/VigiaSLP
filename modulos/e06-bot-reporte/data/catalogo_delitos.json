@@ -1,0 +1,195 @@
+{
+  "RTR": {
+    "nombre": "Robo a transeúnte",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "transeunte": 4,
+      "asalto": 3,
+      "asaltaron": 4,
+      "peaton": 3,
+      "caminando": 2,
+      "cartera": 3,
+      "celular": 3,
+      "mochila": 2,
+      "arrebataron": 3,
+      "navaja": 3,
+      "pistola": 2,
+      "bolso": 2
+    }
+  },
+  "RCH": {
+    "nombre": "Robo a casa habitación",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "casa": 3,
+      "domicilio": 4,
+      "habitacion": 4,
+      "forzaron chapa": 4,
+      "chapa": 3,
+      "entraron a robar": 5,
+      "patio": 3,
+      "ventana": 2,
+      "cochera": 3,
+      "vivienda": 3
+    }
+  },
+  "RVE": {
+    "nombre": "Robo de vehículo",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "vehiculo": 4,
+      "auto": 3,
+      "carro": 3,
+      "camioneta": 3,
+      "motocicleta": 4,
+      "moto": 3,
+      "coche": 3,
+      "robaron mi auto": 5,
+      "robaron mi carro": 5,
+      "robaron la moto": 5,
+      "estacionado": 2
+    }
+  },
+  "RAP": {
+    "nombre": "Robo de autopartes",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "autopartes": 5,
+      "llantas": 4,
+      "rines": 4,
+      "bateria": 4,
+      "espejo": 3,
+      "espejos": 3,
+      "catalizador": 4,
+      "cristalazo": 4,
+      "estereo": 3,
+      "calaveras": 3
+    }
+  },
+  "RNE": {
+    "nombre": "Robo a negocio",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "negocio": 4,
+      "tienda": 4,
+      "local": 3,
+      "comercio": 4,
+      "caja registradora": 5,
+      "oxxo": 4,
+      "farmacia": 4,
+      "abarrotes": 4,
+      "empleados": 2,
+      "establecimiento": 3
+    }
+  },
+  "RTP": {
+    "nombre": "Robo en transporte público",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "transporte publico": 5,
+      "camion": 4,
+      "ruta": 3,
+      "urbano": 4,
+      "taxi": 3,
+      "uber": 3,
+      "didi": 3,
+      "pasajero": 3,
+      "bajando del camion": 5,
+      "parada": 2
+    }
+  },
+  "LES": {
+    "nombre": "Lesiones",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "lesiones": 5,
+      "lesionado": 4,
+      "golpearon": 4,
+      "golpiza": 4,
+      "herido": 4,
+      "rina": 4,
+      "pelea": 3,
+      "agresion fisica": 5,
+      "sangre": 3,
+      "navajazo": 4
+    }
+  },
+  "DAN": {
+    "nombre": "Daño en propiedad ajena",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "dano": 3,
+      "propiedad ajena": 5,
+      "grafiti": 4,
+      "vandalismo": 4,
+      "vidrios rotos": 4,
+      "rompieron vidrios": 4,
+      "quemaron": 4,
+      "fachada": 3,
+      "rayaron": 3,
+      "destrozos": 4
+    }
+  },
+  "FRA": {
+    "nombre": "Fraude / Extorsión",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "fraude": 5,
+      "extorsion": 5,
+      "llamada": 2,
+      "deposito": 3,
+      "transferencia": 3,
+      "estafa": 4,
+      "engano": 3,
+      "secuestro virtual": 5,
+      "cobro de piso": 5,
+      "amenaza telefonica": 4
+    }
+  },
+  "ACO": {
+    "nombre": "Acoso",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "acoso": 5,
+      "acosando": 5,
+      "siguiendo": 4,
+      "hostigamiento": 4,
+      "intimidacion": 4,
+      "persecucion": 3,
+      "persiguiendo": 4,
+      "acechando": 4
+    }
+  },
+  "SOS": {
+    "nombre": "Actividad sospechosa",
+    "publicable_mapa": true,
+    "palabras_clave": {
+      "sospechoso": 5,
+      "sospechosa": 5,
+      "merodeando": 4,
+      "vigilando": 4,
+      "sin placas": 4,
+      "tomando fotos": 3,
+      "sujetos extranos": 4,
+      "ronda": 2
+    }
+  },
+  "VFS": {
+    "nombre": "Violencia familiar o sexual",
+    "publicable_mapa": false,
+    "palabras_clave": {
+      "violencia familiar": 6,
+      "violencia domestica": 6,
+      "violencia sexual": 6,
+      "agresion sexual": 6,
+      "abuso sexual": 6,
+      "violacion": 6,
+      "tocamientos": 5,
+      "pareja": 3,
+      "esposo": 3,
+      "esposa": 3,
+      "golpes en casa": 5,
+      "maltrato infantil": 5
+    }
+  }
+}

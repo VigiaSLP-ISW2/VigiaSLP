@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VigíaSLP · Moderación</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>body{background:#f3f5f7;color:#172b35}pre{white-space:pre-wrap}#mensaje{white-space:pre-wrap;min-height:1.5em}</style></head>
+<body><main class="container py-4">
+<h1 class="h3">VigíaSLP <small class="text-muted">Moderación · E08</small></h1>
+<p>Emergencias: <strong>911</strong> · Denuncia anónima: <strong>089</strong>. No sustituye la denuncia formal. Reportes ciudadanos, no cifras oficiales.</p>
+
+<section class="card card-body mb-3"><h2 class="h5">Inicio de sesión</h2>
+<form id="acceso" class="row g-2 align-items-end">
+<div class="col-md-4"><label class="form-label" for="usuario">Usuario</label><input id="usuario" class="form-control" required maxlength="50" autocomplete="username"></div>
+<div class="col-md-4"><label class="form-label" for="clave">Contraseña</label><input id="clave" type="password" class="form-control" required maxlength="200" autocomplete="current-password"></div>
+<div class="col-md-4"><button class="btn btn-primary">Entrar</button> <button type="button" id="salir" class="btn btn-outline-secondary">Salir</button></div></form>
+<p class="small text-muted mb-0 mt-2">Cuenta de moderador o administrador (módulo E09). La sesión dura unos minutos y el token solo se conserva en memoria; la bitácora usa tu usuario.</p></section>
+
+<p id="mensaje" role="status" aria-live="polite"></p>
+
+<div id="privado" hidden>
+<section class="card card-body mb-3"><h2 class="h5">Cola de moderación</h2>
+<div class="row g-2 align-items-end mb-2">
+<div class="col-md-3"><label class="form-label" for="estado">Estado</label><select id="estado" class="form-select"><option value="">Todos</option><option value="pendiente">Recibido</option><option value="en_revision">En revisión</option><option value="validado">Validado</option><option value="rechazado">Rechazado</option><option value="duplicado">Duplicado</option></select></div>
+<div class="col-md-3"><label class="form-label" for="tipo">Tipo</label><select id="tipo" class="form-select"><option value="">Todos</option></select></div>
+<div class="col-md-3"><button id="filtrar" class="btn btn-primary">Aplicar filtros</button></div></div>
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Folio</th><th>Tipo</th><th>Canal</th><th>Fecha del hecho</th><th>Estado</th><th></th></tr></thead><tbody id="cola"></tbody></table></div>
+<div class="d-flex gap-2 align-items-center"><button id="ant" class="btn btn-sm btn-outline-secondary">Anterior</button><span id="pag" class="small"></span><button id="sig" class="btn btn-sm btn-outline-secondary">Siguiente</button></div></section>
+
+<section id="detalle" class="card card-body mb-3" hidden><h2 class="h5">Revisión del reporte</h2><pre id="datos"></pre>
+<h3 class="h6">Posibles duplicados</h3><p class="small">Mismo tipo, a menos de 100 m y con menos de 2 h de diferencia. La decisión corresponde al moderador.</p><ul id="duplicados"></ul>
+<p class="small">Valida solo si tipo, fecha y ubicación son coherentes y no contiene datos personales ni acusaciones. Rechaza spam, contenido ofensivo o falso e identificación de personas.</p>
+<form id="decision" class="row g-2"><div class="col-md-3"><label class="form-label" for="destino">Decisión</label><select id="destino" class="form-select"><option value="validado">Validado</option><option value="rechazado">Rechazado</option><option value="duplicado">Duplicado</option></select></div>
+<div class="col-12"><label class="form-label" for="motivo">Motivo obligatorio</label><textarea id="motivo" class="form-control" required maxlength="1000"></textarea></div>
+<div class="col-12"><button class="btn btn-success">Registrar decisión</button></div></form></section>
+
+<section class="card card-body mb-3"><h2 class="h5">Bitácora de auditoría</h2><div><button id="verAuditoria" class="btn btn-sm btn-outline-primary mb-2">Actualizar bitácora</button></div>
+<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Fecha</th><th>Folio</th><th>Moderador</th><th>Anterior</th><th>Nuevo</th><th>Motivo</th></tr></thead><tbody id="auditoria"></tbody></table></div></section>
+</div>
+<p><a href="../docs/">Contrato y pruebas en Swagger</a></p>
+</main>
+<script>
+const API=location.pathname.replace(/moderacion\/?(index\.html)?$/,'')+'api/v1';
+const ETQ={pendiente:'Recibido',en_revision:'En revisión',validado:'Validado',rechazado:'Rechazado',duplicado:'Duplicado'};
+const $=id=>document.getElementById(id);let token='',actual=null,pagina=1,totalPag=1;
+function mensaje(t){$('mensaje').textContent=t}
+function limpiar(){token='';actual=null;pagina=1;$('clave').value='';$('privado').hidden=true;$('detalle').hidden=true;$('cola').replaceChildren();$('auditoria').replaceChildren();$('datos').textContent='';$('duplicados').replaceChildren();$('motivo').value=''}
+async function api(path,method='GET',body){
+ const r=await fetch(API+path,{method,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok){if(r.status===401||r.status===403){limpiar();throw Error(r.status===401?'Sesión vencida o inválida. Inicia sesión de nuevo.':'Tu rol no permite esta operación.')}
+  throw Error(r.status===429?'Demasiadas peticiones. Espera unos minutos.':(d.error?d.error.mensaje:'Error '+r.status))}return d}
+async function iniciarSesion(usuario,password){
+ const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario,password})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(r.status===429?'Demasiados intentos fallidos. Espera unos minutos.':(d.error?d.error.mensaje:'Error '+r.status));
+ if(!['moderador','administrador'].includes(d.rol))throw Error('La cuenta no tiene rol de moderación.');
+ token=d.token;return d}
+function fila(tbody,values){const tr=document.createElement('tr');values.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});tbody.append(tr);return tr}
+async function cola(){
+ const q=new URLSearchParams({pagina,por_pagina:20});for(const id of ['estado','tipo'])if($(id).value)q.set(id,$(id).value);
+ const d=await api('/moderacion/reportes?'+q);$('cola').replaceChildren();
+ totalPag=Math.max(1,Math.ceil(d.meta.total/d.meta.por_pagina));$('pag').textContent=`Página ${pagina} de ${totalPag} · ${d.meta.total} reportes`;
+ for(const r of d.datos){const tr=fila($('cola'),[r.folio,r.tipo,r.canal,r.fecha_hecho,r.estado_etiqueta]);const td=document.createElement('td'),b=document.createElement('button');b.className='btn btn-sm btn-outline-primary';b.textContent='Abrir';b.onclick=()=>ejecutar(()=>abrir(r.folio));td.append(b);tr.append(td)}
+ if(!d.datos.length)mensaje('No hay reportes con esos filtros.')}
+async function auditar(){const d=await api('/moderacion/auditoria');$('auditoria').replaceChildren();d.datos.forEach(r=>fila($('auditoria'),[r.fecha,r.folio,r.moderador,ETQ[r.estado_anterior]||r.estado_anterior,ETQ[r.estado_nuevo]||r.estado_nuevo,r.motivo]))}
+async function abrir(folio){
+ let d=await api('/moderacion/reportes/'+encodeURIComponent(folio));actual=d.datos;
+ if(actual.estado==='pendiente'){await api('/moderacion/reportes/'+encodeURIComponent(folio)+'/estado','POST',{estado:'en_revision',motivo:''});d=await api('/moderacion/reportes/'+encodeURIComponent(folio));actual=d.datos;await cola();await auditar()}
+ $('datos').textContent=JSON.stringify(actual,null,2);$('detalle').hidden=false;$('decision').hidden=actual.estado!=='en_revision';$('motivo').value='';
+ const dup=await api('/moderacion/reportes/'+encodeURIComponent(folio)+'/duplicados');$('duplicados').replaceChildren();
+ for(const r of dup.datos){const li=document.createElement('li');li.textContent=`${r.folio} · ${r.estado_etiqueta} · ${r.distancia_m} m · ${r.diferencia_min} min`;$('duplicados').append(li)}
+ if(!dup.datos.length){const li=document.createElement('li');li.textContent='Sin candidatos a duplicado.';$('duplicados').append(li)}}
+async function ejecutar(fn){try{mensaje('');await fn()}catch(e){mensaje(e.message)}}
+$('acceso').onsubmit=e=>{e.preventDefault();ejecutar(async()=>{const u=$('usuario').value.trim();const d=await iniciarSesion(u,$('clave').value);$('clave').value='';pagina=1;await cola();$('privado').hidden=false;await auditar();mensaje(`Sesión iniciada: ${u} (${d.rol})`)})};
+$('salir').onclick=()=>{limpiar();mensaje('Sesión local cerrada')};
+$('filtrar').onclick=()=>{pagina=1;ejecutar(cola)};$('verAuditoria').onclick=()=>ejecutar(auditar);
+$('ant').onclick=()=>{if(pagina>1){pagina--;ejecutar(cola)}};$('sig').onclick=()=>{if(pagina<totalPag){pagina++;ejecutar(cola)}};
+$('decision').onsubmit=e=>{e.preventDefault();ejecutar(async()=>{await api('/moderacion/reportes/'+encodeURIComponent(actual.folio)+'/estado','POST',{estado:$('destino').value,motivo:$('motivo').value});$('detalle').hidden=true;await cola();await auditar();mensaje('Decisión y auditoría registradas')})};
+fetch(API+'/catalogos/tipos-delito?por_pagina=100').then(r=>r.json()).then(d=>d.datos.forEach(t=>{const o=document.createElement('option');o.value=t.clave;o.textContent=t.clave+' · '+t.nombre;$('tipo').append(o)})).catch(()=>mensaje('No se pudo cargar el catálogo'));
+</script></body></html>

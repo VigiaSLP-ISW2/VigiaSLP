@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VigíaSLP — Consola de Moderación (E08)</title>
+  <link rel="stylesheet" href="../portal/styles.css">
+</head>
+<body>
+  <div class="barra-emergencias" role="banner">
+    <span class="dot-pulso" aria-hidden="true"></span>
+    <span>Emergencias: <strong>911</strong> · Denuncia anónima: <strong>089</strong> · Plataforma ciudadana colaborativa; no sustituye denuncia formal.</span>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="../#inicio" class="marca">
+        <span class="marca-escudo" aria-hidden="true">
+          <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.5-7 10-4-1.5-7-5.4-7-10V6l7-3z"/></svg>
+        </span>
+        <span>
+          <strong>VIGÍASLP</strong>
+          <small>Consola de Moderación · E08</small>
+        </span>
+      </a>
+      <nav class="nav-principal" aria-label="Navegación principal">
+        <a class="nav-link" href="../#inicio">Inicio</a>
+        <a class="nav-link" href="../#mapa">Mapa Interactivo</a>
+        <a class="nav-link" href="../#reportar">Reportar</a>
+        <a class="nav-link" href="../#consultar">Consultar Folio</a>
+        <a class="nav-link" href="../#tablero">Tablero Analítico</a>
+        <a class="nav-link" href="../#oficiales">Datos Oficiales</a>
+        <span class="nav-btn activo">Moderación</span>
+        <a class="nav-link" href="../docs/" target="_blank" rel="noopener noreferrer">OpenAPI ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <div class="seccion-header">
+      <div>
+        <span class="seccion-kicker">Módulo E08 · Seguridad JWT (E09)</span>
+        <h1>Consola de moderación y mantenimiento</h1>
+        <p class="subtitulo">Selecciona cualquier reporte de la cola para desplegar el expediente completo en el inspector lateral.</p>
+      </div>
+      <a class="btn btn-outline btn-sm" href="../#inicio">Volver al portal</a>
+    </div>
+
+    <div class="card mod-auth-card">
+      <div id="mod-login-wrap" style="width:100%;">
+        <form id="mod-form-login" class="mod-login-form">
+          <label class="campo">
+            Usuario (moderador / administrador)
+            <input type="text" id="mod-usuario" placeholder="moderador1" required maxlength="50" autocomplete="username">
+          </label>
+          <label class="campo">
+            Contraseña
+            <input type="password" id="mod-clave" placeholder="••••••••••••" required maxlength="200" autocomplete="current-password">
+          </label>
+          <button type="submit" class="btn btn-primario">Iniciar sesión</button>
+        </form>
+        <p class="ayuda-texto" style="margin:8px 0 0;">El token JWT se mantiene exclusivamente en memoria y las acciones se registran bajo tu usuario.</p>
+      </div>
+
+      <div id="mod-sesion-wrap" class="mod-sesion-bar" hidden>
+        <div class="mod-sesion-info">
+          <span class="badge-estado validado"><span class="dot-estado ok"></span> Sesión activa</span>
+          <strong class="mono" id="mod-sesion-etiqueta">—</strong>
+          <span class="mod-live-pill" id="mod-live-status">Sincronización en vivo</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-peligro btn-sm" id="mod-btn-salir">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mod-mensaje" class="alerta" hidden role="status" aria-live="polite"></div>
+
+    <div id="mod-privado" hidden>
+      <div class="mod-workspace">
+        <div class="card">
+          <h2 style="margin:0 0 14px;font-size:15px;">Cola de reportes ciudadanos</h2>
+          <div class="mod-filtros">
+            <label class="campo">
+              Estado
+              <select id="mod-filtro-estado">
+                <option value="">Todos</option>
+                <option value="pendiente">Recibido (pendiente)</option>
+                <option value="en_revision">En revisión</option>
+                <option value="validado">Validado</option>
+                <option value="rechazado">Rechazado</option>
+                <option value="duplicado">Duplicado</option>
+              </select>
+            </label>
+            <label class="campo">
+              Tipo de delito
+              <select id="mod-filtro-tipo"><option value="">Todos</option></select>
+            </label>
+            <label class="campo">
+              Ordenar por
+              <select id="mod-filtro-orden">
+                <option value="recientes" selected>Más recientes primero</option>
+                <option value="pendientes">Pendientes prioritarios</option>
+                <option value="fecha_hecho">Fecha del hecho</option>
+                <option value="antiguos">Más antiguos primero</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-primario btn-sm" id="mod-btn-filtrar">Aplicar filtros</button>
+          </div>
+          <div class="tabla-wrap">
+            <table class="tabla-datos">
+              <thead><tr><th>Folio</th><th>Tipo</th><th>Canal</th><th>Fecha hecho</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody id="mod-cola"></tbody>
+            </table>
+          </div>
+          <div class="mod-paginacion">
+            <span class="mono" id="mod-pag-info">Página 1 de 1</span>
+            <div class="mod-paginacion-btns">
+              <button type="button" class="btn btn-outline btn-sm" id="mod-btn-ant">Anterior</button>
+              <button type="button" class="btn btn-outline btn-sm" id="mod-btn-sig">Siguiente</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="card mod-inspector" id="mod-inspector" aria-label="Inspector de reporte">
+          <div id="mod-inspector-vacio" class="mod-inspector-vacio">
+            <div class="icono-grande" aria-hidden="true">
+              <svg class="ico ico-xl" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <h3 style="margin:0 0 6px;color:#f4f4f5;font-size:15px;">Inspector de expedientes</h3>
+            <p style="margin:0;font-size:13px;">Selecciona <strong>Abrir</strong> o haz clic sobre cualquier fila de la cola para desplegar aquí el detalle del reporte.</p>
+          </div>
+          <div id="mod-detalle-contenido" hidden>
+            <div class="mod-detalle-header">
+              <div>
+                <small class="mono" style="color:#71717a;font-size:10px;text-transform:uppercase;letter-spacing:0.1em;">Expediente seleccionado</small>
+                <h2 class="mod-detalle-folio" id="mod-det-folio">—</h2>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="mod-det-badge"></span>
+                <button type="button" class="btn btn-outline btn-sm" id="mod-btn-cerrar-detalle" aria-label="Cerrar inspector">
+                  <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="mod-meta-grid">
+              <div class="mod-meta-item"><small>Tipo de delito</small><strong id="mod-det-tipo">—</strong></div>
+              <div class="mod-meta-item"><small>Canal origen</small><strong id="mod-det-canal">—</strong></div>
+              <div class="mod-meta-item"><small>Fecha del hecho</small><strong class="mono" id="mod-det-fecha">—</strong></div>
+              <div class="mod-meta-item"><small>Registrado en</small><strong class="mono" id="mod-det-creado">—</strong></div>
+              <div class="mod-meta-item"><small>Coordenadas exactas</small><strong class="mono" id="mod-det-coords">—</strong></div>
+              <div class="mod-meta-item"><small>Colonia / AGEB (E05)</small><strong id="mod-det-geo">—</strong></div>
+              <div class="mod-meta-item"><small>Modalidad / Correo</small><strong id="mod-det-modalidad">—</strong></div>
+              <div class="mod-meta-item"><small>Evidencias adjuntas</small><strong class="mono" id="mod-det-evidencias-cnt">0</strong></div>
+            </div>
+            <div class="mod-desc-box">
+              <small>Descripción ciudadana (uso restringido)</small>
+              <p id="mod-det-desc">—</p>
+            </div>
+            <div class="mod-evidencias-wrap">
+              <h3 class="mod-subtitulo">Evidencias fotográficas (uso restringido)</h3>
+              <div class="mod-evidencias-grid" id="mod-evidencias"></div>
+            </div>
+            <h3 class="mod-subtitulo">Posibles duplicados (&lt; 100 m y &lt; 2 h)</h3>
+            <ul class="mod-dups-lista" id="mod-duplicados"></ul>
+            <div id="mod-estado-final-aviso" class="alerta alerta-info" hidden></div>
+            <form id="mod-form-decision" hidden>
+              <h3 class="mod-subtitulo">Resolución de moderación (RF-08.3)</h3>
+              <label class="campo">
+                Dictamen
+                <select id="mod-destino">
+                  <option value="validado">Validado — Publicar en mapa y Tablero E04</option>
+                  <option value="rechazado">Rechazado — Ocultar por spam, falsedad o PII</option>
+                  <option value="duplicado">Duplicado — Asociar a incidente existente</option>
+                </select>
+              </label>
+              <div class="mod-motivo-chips">
+                <button type="button" class="chip-motivo" data-motivo="Coherente en tipo, fecha y ubicación; sin datos personales.">Coherente</button>
+                <button type="button" class="chip-motivo" data-motivo="Duplicado de reporte previo cercano en espacio y tiempo.">Duplicado cercano</button>
+                <button type="button" class="chip-motivo" data-motivo="Rechazado por contenido inconsistente, spam o datos personales.">Spam / inconsistente</button>
+              </div>
+              <label class="campo">
+                Motivo obligatorio (máximo 1000 caracteres)
+                <textarea id="mod-motivo" rows="3" required maxlength="1000"></textarea>
+              </label>
+              <button type="submit" class="btn btn-exito" style="width:100%;">Registrar decisión y auditar</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+
+      <div class="card mt-16">
+        <div class="seccion-header" style="margin-bottom:12px;padding-bottom:12px;">
+          <h2 style="margin:0;font-size:15px;">Bitácora de auditoría (RF-08.7)</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="mod-aud-folio" placeholder="Filtrar por folio…" style="padding:6px 10px;font-size:12.5px;width:190px;">
+            <button type="button" class="btn btn-outline btn-sm" id="mod-btn-auditoria">Actualizar bitácora</button>
+          </div>
+        </div>
+        <div class="tabla-wrap">
+          <table class="tabla-datos">
+            <thead><tr><th>Fecha</th><th>Folio</th><th>Moderador</th><th>Anterior</th><th>Nuevo</th><th>Motivo</th></tr></thead>
+            <tbody id="mod-auditoria"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="mod-lightbox" class="mod-lightbox" hidden role="dialog" aria-modal="true" aria-label="Vista ampliada de evidencia fotográfica">
+    <div class="mod-lightbox-inner">
+      <div class="mod-lightbox-bar">
+        <span class="mono" id="mod-lightbox-titulo">Evidencia fotográfica</span>
+        <button type="button" class="btn btn-outline btn-sm" id="mod-lightbox-cerrar">Cerrar</button>
+      </div>
+      <img id="mod-lightbox-img" alt="Evidencia fotográfica ampliada">
+    </div>
+  </div>
+
+  <script type="module">
+    import { iniciarConsolaModeracion } from '../portal/moderacion.js';
+    const apiBase = location.pathname.replace(/moderacion\/?(index\.html)?$/, '') + 'api/v1';
+    iniciarConsolaModeracion({ apiBase });
+  </script>
+</body>
+</html>

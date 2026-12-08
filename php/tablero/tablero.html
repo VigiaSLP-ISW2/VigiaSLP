@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VigíaSLP · Tablero de incidencia</title>
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090a0d'/%3E%3Crect x='7' y='16' width='4' height='9' fill='%23f4f4f5'/%3E%3Crect x='14' y='9' width='4' height='16' fill='%23f4f4f5'/%3E%3Crect x='21' y='13' width='4' height='12' fill='%23e11d48'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+
+<body>
+  
+  <header>
+    <h1>Incidencia por colonia</h1>
+    <form id="filtros">
+      
+      <label>Desde <input type="date" id="desde" required></label>
+      <label>Hasta <input type="date" id="hasta" required></label>
+      <label>Tipo <select id="tipo">
+          <option value="">Todos</option>
+        </select></label>
+      <span id="muestra">Muestra: n = 0 reportes</span>
+      <button type="submit">Aplicar</button>
+      <button type="button" id="csv">Exportar CSV</button>
+    </form>
+  </header>
+  
+  <p id="error" hidden></p>
+  <p id="vacio" hidden>No hay datos para esta combinación de periodo y tipo.</p>
+
+  <div id="resumen">
+    <div class="kpi"><span class="kpi-titulo">Total de reportes</span><strong id="kTotal">0</strong></div>
+    <div class="kpi"><span class="kpi-titulo">Colonia con más incidentes</span><strong id="kColonia">—</strong></div>
+    <div class="kpi"><span class="kpi-titulo">Variación vs. periodo anterior</span><strong id="kVariacion">—</strong></div>
+  </div>
+  
+  <main>
+    <div class="graficas">
+    <section>
+      <h2>Colonias con más reportes</h2>
+      <div class="grafica"><canvas id="gTop"></canvas></div>
+      <p class="pie"></p>
+    </section>
+    
+    <section>
+      <h2>Reportes por mes</h2>
+      <div class="grafica"><canvas id="gTendencia"></canvas></div>
+      <p class="pie"></p>
+    </section>
+    
+    <section>
+      <h2>Reportes por tipo</h2>
+      <div class="grafica"><canvas id="gTipo"></canvas></div>
+      <p class="pie"></p>
+    </section>
+    
+    <section>
+      <h2>Distribución por día y franja horaria</h2>
+      <div class="grafica"><canvas id="gMatriz"></canvas></div>
+      <p class="nota">Las franjas con menos de 3 reportes no se muestran.</p>
+      <p class="pie"></p>
+    </section>
+    </div>
+
+    <section>
+      <h2>Detalle por colonia y tipo</h2>
+      <table id="tabla">
+        <thead>
+          <tr>
+            <th>Colonia</th>
+            <th>Tipo</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="pie"></p>
+    </section>
+  </main>
+  
+  <p id="aviso"></p>
+  <script src="vendor/chart.umd.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/calculos.js"></script>
+  <script src="js/fuentes.js"></script>
+  <script src="js/tablero.js"></script>
+</body>
+
+</html>

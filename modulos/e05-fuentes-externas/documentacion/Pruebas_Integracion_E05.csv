@@ -1,0 +1,16 @@
+﻿id,prueba,esperado,obtenido,resultado
+CP-05-01,Conexion con MariaDB,1,1,APROBADA
+CP-05-02,Inventario de fuentes,3,3,APROBADA
+CP-05-03,Limite municipal,1,1,APROBADA
+CP-05-04,AGEB urbanas,295,295,APROBADA
+CP-05-05,AGEB rurales,15,15,APROBADA
+CP-05-06,Colonias candidatas,647,647,APROBADA
+CP-05-07,Geometrias con SRID incorrecto,0,0,APROBADA
+CP-05-08,Equivalencias SESNSP,18,18,APROBADA
+CP-05-09,Incidencia mensual,12936,12936,APROBADA
+CP-05-10,Incidencia acumulada,269269,269269,APROBADA
+CP-05-11,Duplicados de incidencia,0,0,APROBADA
+CP-05-12,Coincidencia exacta CSV y MariaDB,True,True,APROBADA
+CP-05-13,Procesos de carga exitosos,5,5,APROBADA
+CP-05-14,Homologaciones definitivas no aprobadas,0,0,APROBADA
+CP-05-15,Consulta espacial Tequisquiapan,True,True,APROBADA

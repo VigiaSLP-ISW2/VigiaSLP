@@ -1,0 +1,191 @@
+openapi: 3.0.3
+info: {title: VigíaSLP API, version: 1.0.0}
+servers: [{url: ../api/v1}]
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+paths:
+  /health:
+    get:
+      summary: 'Salud'
+      responses:
+        '200': {description: 'Correcto'}
+  /version:
+    get:
+      summary: 'Versión'
+      responses:
+        '200': {description: 'Correcto'}
+  /auth/login:
+    post:
+      summary: 'Iniciar sesión (devuelve un JWT con expiración)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [usuario, password], properties: {usuario: {type: string}, password: {type: string, format: password}}}
+      responses:
+        '200': {description: 'Token Bearer, rol y segundos de vigencia'}
+        '400': {description: 'Datos inválidos'}
+        '401': {description: 'Credenciales incorrectas'}
+        '429': {description: 'Demasiados intentos fallidos'}
+  /catalogos/tipos-delito:
+    get:
+      summary: 'Consultar catálogo'
+      parameters:
+        - {name: pagina, in: query, required: false, description: 'Página', schema: {type: integer}}
+        - {name: por_pagina, in: query, required: false, description: 'Máximo 100', schema: {type: integer}}
+      responses:
+        '200': {description: 'Correcto'}
+    post:
+      summary: 'Alta de tipo'
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [clave, nombre, publicacion], properties: {clave: {type: string}, nombre: {type: string}, publicacion: {type: string}}}
+      responses:
+        '201': {description: 'Creado'}
+        '400': {description: 'Datos inválidos'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '403': {description: 'Rol sin permiso'}
+        '409': {description: 'Duplicado'}
+  /catalogos/tipos-delito/{clave}:
+    delete:
+      summary: 'Baja lógica'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: clave, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: 'Correcto'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '403': {description: 'Rol sin permiso'}
+        '404': {description: 'No encontrado'}
+  /reportes:
+    get:
+      summary: 'Consultar con filtros'
+      parameters:
+        - {name: bbox, in: query, required: false, description: 'minLon,minLat,maxLon,maxLat', schema: {type: string}}
+        - {name: poligono, in: query, required: false, description: 'lon lat,lon lat,... cerrado', schema: {type: string}}
+        - {name: colonia, in: query, required: false, description: 'ID de colonia', schema: {type: integer}}
+        - {name: desde, in: query, required: false, description: 'AAAA-MM-DD', schema: {type: string}}
+        - {name: hasta, in: query, required: false, description: 'AAAA-MM-DD', schema: {type: string}}
+        - {name: tipo, in: query, required: false, description: 'Clave de 3 letras', schema: {type: string}}
+        - {name: orden, in: query, required: false, description: 'fecha o -fecha', schema: {type: string}}
+        - {name: pagina, in: query, required: false, description: 'Página', schema: {type: integer}}
+        - {name: por_pagina, in: query, required: false, description: 'Máximo 100', schema: {type: integer}}
+      responses:
+        '200': {description: 'Correcto'}
+        '400': {description: 'Datos inválidos'}
+    post:
+      summary: 'Registrar reporte (fecha: AAAA-MM-DD HH:MM:SS; VFS solo orienta)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [tipo, lat, lon, fecha_hecho, descripcion, canal], properties: {tipo: {type: string}, lat: {type: number}, lon: {type: number}, fecha_hecho: {type: string}, descripcion: {type: string}, canal: {type: string}}}
+      responses:
+        '201': {description: 'Creado'}
+        '200': {description: 'Correcto'}
+        '400': {description: 'Datos inválidos'}
+        '429': {description: 'Demasiadas peticiones (límite por IP)'}
+  /reportes/radio:
+    get:
+      summary: 'Consultar por radio'
+      parameters:
+        - {name: lat, in: query, required: true, description: 'Latitud', schema: {type: number}}
+        - {name: lon, in: query, required: true, description: 'Longitud', schema: {type: number}}
+        - {name: metros, in: query, required: false, description: '100 a 5000', schema: {type: integer}}
+        - {name: desde, in: query, required: false, description: 'AAAA-MM-DD', schema: {type: string}}
+        - {name: hasta, in: query, required: false, description: 'AAAA-MM-DD', schema: {type: string}}
+        - {name: tipo, in: query, required: false, description: 'Clave de 3 letras', schema: {type: string}}
+        - {name: orden, in: query, required: false, description: 'fecha o -fecha', schema: {type: string}}
+        - {name: pagina, in: query, required: false, description: 'Página', schema: {type: integer}}
+        - {name: por_pagina, in: query, required: false, description: 'Máximo 100', schema: {type: integer}}
+      responses:
+        '200': {description: 'Correcto'}
+        '400': {description: 'Datos inválidos'}
+  /geo/inversa:
+    get:
+      summary: 'Colonia y AGEB de un punto'
+      parameters:
+        - {name: lat, in: query, required: true, description: 'Latitud', schema: {type: number}}
+        - {name: lon, in: query, required: true, description: 'Longitud', schema: {type: number}}
+      responses:
+        '200': {description: 'Correcto'}
+        '400': {description: 'Datos inválidos'}
+  /reportes/publicos:
+    get:
+      summary: 'E08 · Reportes públicos (solo Validados; mismos filtros que GET /reportes)'
+      responses:
+        '200': {description: 'Correcto'}
+  /reportes/{folio}/estado:
+    get:
+      summary: 'E08 · Estado de un reporte por folio (pendiente, en_revision, validado, rechazado, duplicado)'
+      parameters:
+        - {name: folio, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: 'Correcto'}
+        '404': {description: 'Folio no encontrado'}
+  /moderacion/reportes:
+    get:
+      summary: 'E08 · Cola de moderación (ubicación exacta y descripción). Rol moderador o administrador'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: estado, in: query, required: false, description: 'pendiente, en_revision, validado, rechazado o duplicado', schema: {type: string}}
+        - {name: tipo, in: query, required: false, description: 'Clave de 3 letras', schema: {type: string}}
+        - {name: pagina, in: query, required: false, description: 'Página', schema: {type: integer}}
+        - {name: por_pagina, in: query, required: false, description: 'Máximo 100', schema: {type: integer}}
+      responses:
+        '200': {description: 'Correcto'}
+        '400': {description: 'Filtro inválido'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+  /moderacion/reportes/{folio}:
+    get:
+      summary: 'E08 · Detalle de un reporte'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: folio, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: 'Correcto'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '404': {description: 'Folio no encontrado'}
+  /moderacion/reportes/{folio}/estado:
+    post:
+      summary: 'E08 · Cambiar estado (pendiente→en_revision; en_revision→validado|rechazado|duplicado con motivo). El moderador es el usuario del token'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: folio, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [estado], properties: {estado: {type: string}, motivo: {type: string}}}
+      responses:
+        '200': {description: 'Cambio aplicado y auditado'}
+        '400': {description: 'Datos inválidos o motivo faltante'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '404': {description: 'Folio no encontrado'}
+        '409': {description: 'Transición no permitida'}
+  /moderacion/reportes/{folio}/duplicados:
+    get:
+      summary: 'E08 · Posibles duplicados (mismo tipo, menos de 100 m y menos de 2 h)'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: folio, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: 'Correcto'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '404': {description: 'Folio no encontrado'}
+  /moderacion/auditoria:
+    get:
+      summary: 'E08 · Bitácora de moderación, más reciente primero'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: folio, in: query, required: false, schema: {type: string}}
+        - {name: pagina, in: query, required: false, schema: {type: integer}}
+        - {name: por_pagina, in: query, required: false, description: 'Máximo 100', schema: {type: integer}}
+      responses:
+        '200': {description: 'Correcto'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+

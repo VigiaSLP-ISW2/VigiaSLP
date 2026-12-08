@@ -1,0 +1,27 @@
+{
+    "fecha": "2026-11-30T15:39:23.043809-06:00",
+    "proyecto": "VigiaSLP",
+    "equipo": "E05",
+    "registros_incidencia": 12936,
+    "equivalencias_actualizadas": 17,
+    "procesos_bitacora": 5,
+    "archivos_generados": [
+        {
+            "archivo": "e05_incidencia.sql",
+            "tamano_bytes": 5579118,
+            "sha256": "745be792488af75ccb4137abc3464dc905688b8e4a9140f1d1e37baaffc2d67c"
+        },
+        {
+            "archivo": "e05_equivalencias.sql",
+            "tamano_bytes": 21425,
+            "sha256": "40494260acd8b6812eebc5d0786884c386d7678c4e6d5b8f1f8db031774b18bd"
+        },
+        {
+            "archivo": "e05_bitacora.sql",
+            "tamano_bytes": 8312,
+            "sha256": "d453da5b55633582c9cddf51bafcfc354f41ca8a6e52dc0d846810a8b09bf5a6"
+        }
+    ],
+    "base_datos_modificada": false,
+    "instalacion_verificada": false
+}

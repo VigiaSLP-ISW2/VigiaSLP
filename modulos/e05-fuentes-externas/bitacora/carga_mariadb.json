@@ -1,0 +1,43 @@
+{
+    "fecha": "2026-11-30T13:55:13.332274-06:00",
+    "base_de_datos": "vigiaslp",
+    "estado": "carga_verificada",
+    "procesos": [
+        {
+            "proceso": "Carga de limite municipal",
+            "fuente": "INEGI_MG",
+            "registros_leidos": 1,
+            "registros_cargados": 1,
+            "registros_excluidos": 0,
+            "estado": "exitoso",
+            "accion": "registrado"
+        },
+        {
+            "proceso": "Carga de AGEB",
+            "fuente": "INEGI_MG",
+            "registros_leidos": 310,
+            "registros_cargados": 310,
+            "registros_excluidos": 0,
+            "estado": "exitoso",
+            "accion": "registrado"
+        },
+        {
+            "proceso": "Carga candidata de colonias",
+            "fuente": "RMGIR_COLONIAS_2020",
+            "registros_leidos": 786,
+            "registros_cargados": 647,
+            "registros_excluidos": 139,
+            "estado": "exitoso",
+            "accion": "registrado"
+        },
+        {
+            "proceso": "Carga de equivalencias propuestas",
+            "fuente": "SESNSP_2015_2025",
+            "registros_leidos": 18,
+            "registros_cargados": 18,
+            "registros_excluidos": 0,
+            "estado": "exitoso",
+            "accion": "registrado"
+        }
+    ]
+}

@@ -1,0 +1,15 @@
+Título sugerido: feat(e03): incorpora mapa interactivo reutilizable sin build
+
+Descripción:
+- Implementa crearMapa() y operaciones descritas en el contrato E03.
+- Añade clustering simple, densidad visual, leyenda, selección de pin y capas GeoJSON de E05.
+- Mantiene datos y consultas E01 fuera del componente de mapa.
+- Incluye demo local reproducible, pruebas Node y manual para E02.
+
+Pruebas: ejecutar `cd modulos/e03-mapa-interactivo && npm test`.
+Demostración: desde raíz `python -m http.server 5500` y abrir `/modulos/e03-mapa-interactivo/demo/`.
+
+Pendientes que no se deben atribuir a este PR:
+- Sin contrato.js de la rama E02, no hay prueba de sustitución del mapa provisional.
+- No se conectó agregadosEnVivo() real de E04 (solo demo con valores simulados).
+- No se desplegó en la web ni se realizó prueba E2E con API E01.

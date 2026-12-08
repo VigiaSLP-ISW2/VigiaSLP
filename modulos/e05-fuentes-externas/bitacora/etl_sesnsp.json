@@ -1,0 +1,33 @@
+{
+    "fecha": "2026-11-30T14:38:57.108359-06:00",
+    "fuente": "SESNSP",
+    "metodologia": "2015-2025",
+    "municipio": "24028",
+    "archivo_entrada": "sesnsp_municipio_24028.csv",
+    "archivo_salida": "incidencia_sesnsp_mensual.csv",
+    "registros_originales": 1078,
+    "registros_mensuales": 12936,
+    "registros_con_propuesta": 4224,
+    "registros_sin_propuesta": 8712,
+    "registros_homologados_definitivos": 0,
+    "duplicados": 0,
+    "suma_original": 269269,
+    "suma_transformada": 269269,
+    "totales_anuales": {
+        "2015": 12005,
+        "2016": 17619,
+        "2017": 19774,
+        "2018": 21441,
+        "2019": 27305,
+        "2020": 23065,
+        "2021": 26797,
+        "2022": 29501,
+        "2023": 32728,
+        "2024": 31096,
+        "2025": 27938
+    },
+    "validacion_totales": true,
+    "aprobacion_semantica": false,
+    "cargado_mariadb": false,
+    "estado": "transformacion_exitosa"
+}

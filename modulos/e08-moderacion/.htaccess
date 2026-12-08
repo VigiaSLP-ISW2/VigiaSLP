@@ -1,0 +1,5 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(src|database|tests|logs)(/|$) - [F,L]
+RewriteRule (^|/)\.git - [F,L]
+RewriteRule ^config.*\.php$ - [F,L]

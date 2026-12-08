@@ -1,0 +1,16 @@
+{
+    "fecha": "2026-11-30T13:19:43.033534-06:00",
+    "fuente": "SESNSP - Incidencia delictiva municipal",
+    "metodologia": "2015-2025",
+    "municipio_objetivo": "24028",
+    "claves_e01": 12,
+    "registros_equivalencias": 18,
+    "tipos_equivalencia": {
+        "parcial": 7,
+        "directa": 6,
+        "agrupada": 4,
+        "sin_equivalencia": 1
+    },
+    "estado": "propuesta_pendiente_validacion",
+    "url_fuente": "https://www.gob.mx/sesnsp/acciones-y-programas/datos-abiertos-de-incidencia-delictiva"
+}

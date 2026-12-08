@@ -1,0 +1,116 @@
+{
+    "fecha": "2026-11-30T14:52:49.232908-06:00",
+    "proyecto": "VigiaSLP",
+    "equipo": "E05",
+    "total_pruebas": 15,
+    "aprobadas": 15,
+    "fallidas": 0,
+    "porcentaje_aprobacion": 100.0,
+    "resultados": [
+        {
+            "id": "CP-05-01",
+            "prueba": "Conexion con MariaDB",
+            "esperado": 1,
+            "obtenido": 1,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-02",
+            "prueba": "Inventario de fuentes",
+            "esperado": 3,
+            "obtenido": 3,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-03",
+            "prueba": "Limite municipal",
+            "esperado": 1,
+            "obtenido": 1,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-04",
+            "prueba": "AGEB urbanas",
+            "esperado": 295,
+            "obtenido": 295,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-05",
+            "prueba": "AGEB rurales",
+            "esperado": 15,
+            "obtenido": 15,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-06",
+            "prueba": "Colonias candidatas",
+            "esperado": 647,
+            "obtenido": 647,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-07",
+            "prueba": "Geometrias con SRID incorrecto",
+            "esperado": 0,
+            "obtenido": 0,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-08",
+            "prueba": "Equivalencias SESNSP",
+            "esperado": 18,
+            "obtenido": 18,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-09",
+            "prueba": "Incidencia mensual",
+            "esperado": 12936,
+            "obtenido": 12936,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-10",
+            "prueba": "Incidencia acumulada",
+            "esperado": 269269,
+            "obtenido": 269269,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-11",
+            "prueba": "Duplicados de incidencia",
+            "esperado": 0,
+            "obtenido": 0,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-12",
+            "prueba": "Coincidencia exacta CSV y MariaDB",
+            "esperado": true,
+            "obtenido": true,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-13",
+            "prueba": "Procesos de carga exitosos",
+            "esperado": 5,
+            "obtenido": 5,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-14",
+            "prueba": "Homologaciones definitivas no aprobadas",
+            "esperado": 0,
+            "obtenido": 0,
+            "resultado": "APROBADA"
+        },
+        {
+            "id": "CP-05-15",
+            "prueba": "Consulta espacial Tequisquiapan",
+            "esperado": true,
+            "obtenido": true,
+            "resultado": "APROBADA"
+        }
+    ]
+}

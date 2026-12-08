@@ -1,0 +1,1 @@
+# Carpeta de bitácoras locales (los archivos .log no se suben)

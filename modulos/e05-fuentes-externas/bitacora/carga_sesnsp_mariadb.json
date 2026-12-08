@@ -1,0 +1,75 @@
+{
+    "fecha": "2026-11-30T14:43:18.836608-06:00",
+    "fuente": "SESNSP_2015_2025",
+    "archivo": "incidencia_sesnsp_mensual.csv",
+    "base_datos": "vigiaslp",
+    "tabla": "incidencia_sesnsp",
+    "municipio": "24028",
+    "metodologia": "2015-2025",
+    "registros_leidos": 12936,
+    "registros_cargados": 12936,
+    "registros_excluidos": 0,
+    "duplicados": 0,
+    "total_incidencia": 269269,
+    "resultados_anuales": [
+        {
+            "anio": 2015,
+            "registros": 1176,
+            "incidencia": 12005
+        },
+        {
+            "anio": 2016,
+            "registros": 1176,
+            "incidencia": 17619
+        },
+        {
+            "anio": 2017,
+            "registros": 1176,
+            "incidencia": 19774
+        },
+        {
+            "anio": 2018,
+            "registros": 1176,
+            "incidencia": 21441
+        },
+        {
+            "anio": 2019,
+            "registros": 1176,
+            "incidencia": 27305
+        },
+        {
+            "anio": 2020,
+            "registros": 1176,
+            "incidencia": 23065
+        },
+        {
+            "anio": 2021,
+            "registros": 1176,
+            "incidencia": 26797
+        },
+        {
+            "anio": 2022,
+            "registros": 1176,
+            "incidencia": 29501
+        },
+        {
+            "anio": 2023,
+            "registros": 1176,
+            "incidencia": 32728
+        },
+        {
+            "anio": 2024,
+            "registros": 1176,
+            "incidencia": 31096
+        },
+        {
+            "anio": 2025,
+            "registros": 1176,
+            "incidencia": 27938
+        }
+    ],
+    "reportes_antes": 503,
+    "reportes_despues": 503,
+    "homologacion_definitiva": false,
+    "estado": "carga_exitosa"
+}

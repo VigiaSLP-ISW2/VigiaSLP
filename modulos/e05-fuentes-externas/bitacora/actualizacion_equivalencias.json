@@ -1,0 +1,128 @@
+{
+    "fecha": "2026-11-30T15:08:33.200520-06:00",
+    "equivalencias_procesadas": 17,
+    "sin_equivalencia": 1,
+    "catalogo_confirmado": true,
+    "aprobacion_semantica": false,
+    "resultados": [
+        {
+            "id": 1,
+            "clave": "RTR",
+            "categoria_anterior": "Robo a transeunte en via publica",
+            "categoria_actual": "Robo a transeúnte en vía pública",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 2,
+            "clave": "RTR",
+            "categoria_anterior": "Robo a transeunte en espacio abierto al publico",
+            "categoria_actual": "Robo a transeúnte en espacio abierto al público",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 3,
+            "clave": "RCH",
+            "categoria_anterior": "Robo a casa habitacion",
+            "categoria_actual": "Robo a casa habitación",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 4,
+            "clave": "RVE",
+            "categoria_anterior": "Robo de vehiculo automotor",
+            "categoria_actual": "Robo de vehículo automotor",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 5,
+            "clave": "RAP",
+            "categoria_anterior": "Robo de autopartes",
+            "categoria_actual": "Robo de autopartes",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 6,
+            "clave": "RNE",
+            "categoria_anterior": "Robo a negocio",
+            "categoria_actual": "Robo a negocio",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 7,
+            "clave": "RTP",
+            "categoria_anterior": "Robo en transporte publico individual",
+            "categoria_actual": "Robo en transporte público individual",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 8,
+            "clave": "RTP",
+            "categoria_anterior": "Robo en transporte publico colectivo",
+            "categoria_actual": "Robo en transporte público colectivo",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 9,
+            "clave": "LES",
+            "categoria_anterior": "Lesiones dolosas",
+            "categoria_actual": "Lesiones dolosas",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 10,
+            "clave": "DAN",
+            "categoria_anterior": "Dano a la propiedad",
+            "categoria_actual": "Daño a la propiedad",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 11,
+            "clave": "FRA",
+            "categoria_anterior": "Fraude",
+            "categoria_actual": "Fraude",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 12,
+            "clave": "FRA",
+            "categoria_anterior": "Extorsion",
+            "categoria_actual": "Extorsión",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 13,
+            "clave": "ACO",
+            "categoria_anterior": "Acoso sexual",
+            "categoria_actual": "Acoso sexual",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 15,
+            "clave": "VFS",
+            "categoria_anterior": "Violencia familiar",
+            "categoria_actual": "Violencia familiar",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 16,
+            "clave": "VFS",
+            "categoria_anterior": "Abuso sexual",
+            "categoria_actual": "Abuso sexual",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 17,
+            "clave": "VFS",
+            "categoria_anterior": "Violacion simple",
+            "categoria_actual": "Violación simple",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        },
+        {
+            "id": 18,
+            "clave": "VFS",
+            "categoria_anterior": "Violacion equiparada",
+            "categoria_actual": "Violación equiparada",
+            "estado": "catalogo_confirmado_semantica_pendiente"
+        }
+    ]
+}

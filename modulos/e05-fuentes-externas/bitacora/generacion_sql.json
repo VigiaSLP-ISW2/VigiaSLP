@@ -1,0 +1,21 @@
+{
+    "fecha": "2026-11-30T13:40:34.156966-06:00",
+    "archivo_generado": "C:\\Users\\Jonathan\\Documents\\VigiaSLP_Integracion\\vigiaslp\\database\\e05_carga.sql",
+    "registros_preparados": {
+        "fuentes": 3,
+        "municipio": 1,
+        "ageb": 310,
+        "ageb_urbanas": 295,
+        "ageb_rurales": 15,
+        "colonias": 647,
+        "equivalencias": 18
+    },
+    "total_registros": 979,
+    "crs": "EPSG:4326",
+    "formato_geometria": "WKB",
+    "estado": "sql_generado_no_ejecutado",
+    "colonias": "capa_candidata",
+    "equivalencias": "propuesta",
+    "reportes_modificados": false,
+    "registros_ficticios_eliminados": false
+}

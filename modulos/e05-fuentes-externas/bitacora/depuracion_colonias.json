@@ -1,0 +1,17 @@
+{
+    "fecha": "2026-11-30T13:14:05.193000-06:00",
+    "municipio": "24028",
+    "fuente": "RMGIR - Colonias 2020",
+    "criterio_porcentaje_minimo": 50.0,
+    "criterio_estado": "propuesto para revision E01",
+    "colonias_originales": 786,
+    "completamente_dentro": 618,
+    "parciales": 30,
+    "fuera_municipio": 138,
+    "parciales_aceptadas": 29,
+    "parciales_revision": 1,
+    "colonias_finales": 647,
+    "colonias_excluidas": 139,
+    "crs": "EPSG:4326",
+    "geometrias_recortadas": false
+}

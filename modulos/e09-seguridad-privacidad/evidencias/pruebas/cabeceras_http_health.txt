@@ -1,0 +1,12 @@
+﻿HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Thu, 03 Dec 2026 05:30:44 GMT
+Connection: close
+X-Powered-By: PHP/8.2.12
+Content-Type: application/json; charset=utf-8
+X-Content-Type-Options: nosniff
+Access-Control-Allow-Origin: http://localhost:5173
+Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS
+Access-Control-Allow-Headers: Content-Type, Authorization
+
+{"estado":"ok"}
